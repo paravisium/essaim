@@ -14,6 +14,9 @@ use essaim_core::Publication;
     version
 )]
 struct Cli {
+    /// Proxy SOCKS5/HTTP pour le peering des catalogues (Tor : socks5h://127.0.0.1:9050, I2P : socks5h://127.0.0.1:4447 ; ou env ESSAIM_PROXY)
+    #[arg(long, global = true)]
+    proxy: Option<String>,
     #[command(subcommand)]
     commande: Option<Commande>,
 }
@@ -86,6 +89,11 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let cli = Cli::parse();
+    let proxy = cli.proxy.or_else(|| std::env::var("ESSAIM_PROXY").ok());
+    essaim::peering::definir_proxy(proxy.as_deref())?;
+    if let Some(p) = essaim::peering::proxy_actif() {
+        tracing::info!(proxy = %p, "peering des catalogues routé via proxy");
+    }
     match cli.commande.unwrap_or(Commande::Servir {
         adresse: "127.0.0.1:4747".into(),
         exposer_reseau: false,

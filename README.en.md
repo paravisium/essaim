@@ -55,6 +55,7 @@ Prebuilt binaries are available on **[GitHub Releases](https://github.com/paravi
 - **Verifiable append-only logs**: every record is hash-chained with **Blake3** and cryptographically verified.
 - **100% local search & trust**: subscribe, trust, or block channels strictly on your own machine.
 - **Offline import / export**: share catalogues via USB stick, chat, or copy-paste (`.essaim.jsonl`).
+- **Tor & I2P support (SOCKS5)**: route catalogue sync through Tor (`--proxy socks5h://127.0.0.1:9050`) or I2P (`--proxy socks5h://127.0.0.1:4447`), supporting `.onion` and `.i2p` peers.
 
 ### Built-in BitTorrent, Preservation & Security
 - **Built-in BitTorrent (`librqbit`)**: downloads and seeds continuously while Essaim is running, with configurable upload caps.

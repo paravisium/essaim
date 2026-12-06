@@ -47,7 +47,7 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hex.workspace = true
 librqbit = { version = "8.1.1", default-features = false, features = ["rust-tls"] }
 open = "5"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "socks"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde.workspace = true
 serde_json.workspace = true

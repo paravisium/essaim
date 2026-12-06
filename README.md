@@ -56,6 +56,7 @@ Tous les binaires prêts à l’emploi sont disponibles sur la page **[Releases 
 - **Recherche francophone intelligente** : ignore les accents (`œ`/`oe`, `é`/`e`) et tolère les fautes de frappe.
 - **Confiance 100 % locale** : abonnez-vous, marquez des groupes de confiance ou masquez-les **uniquement sur votre machine**.
 - **Import / Export hors-ligne** : partagez un catalogue par clé USB, messagerie ou copier-coller (`.essaim.jsonl`).
+- **Support Tor & I2P (SOCKS5)** : routez la synchronisation des catalogues via Tor (`--proxy socks5h://127.0.0.1:9050`) ou I2P (`--proxy socks5h://127.0.0.1:4447`), compatible `.onion` et `.i2p`.
 
 ### Téléchargement, Contribution & Sécurité
 - **BitTorrent intégré (`librqbit`)** : téléchargement et partage continu tant qu’Essaim tourne, avec plafond de débit configurable.

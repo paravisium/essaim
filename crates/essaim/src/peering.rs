@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, RwLock};
 
 use essaim_core::ClePublique;
 use reqwest::redirect::Policy;
@@ -8,6 +8,37 @@ use serde::Deserialize;
 use crate::api::Shared;
 use crate::securite::{self, ResolveurSur, MAX_CANAUX_DISTANTS, MAX_CATALOGUE_OCTETS};
 use crate::store::Store;
+
+static PROXY_PEERING: OnceLock<RwLock<Option<String>>> = OnceLock::new();
+
+pub fn definir_proxy(url: Option<&str>) -> anyhow::Result<()> {
+    let normalise = match url.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => {
+            let parsed = Url::parse(raw)
+                .map_err(|_| anyhow::anyhow!("adresse de proxy invalide (ex. socks5h://127.0.0.1:9050)"))?;
+            if !matches!(
+                parsed.scheme(),
+                "socks5" | "socks5h" | "http" | "https"
+            ) {
+                anyhow::bail!("schéma de proxy non supporté (attendu socks5h://, socks5://, http:// ou https://)");
+            }
+            Some(raw.to_string())
+        }
+        None => None,
+    };
+    let lock = PROXY_PEERING.get_or_init(|| RwLock::new(None));
+    if let Ok(mut g) = lock.write() {
+        *g = normalise;
+    }
+    Ok(())
+}
+
+pub fn proxy_actif() -> Option<String> {
+    PROXY_PEERING
+        .get()
+        .and_then(|l| l.read().ok())
+        .and_then(|g| g.clone())
+}
 
 #[derive(Debug, Clone)]
 pub struct RapportTirage {
@@ -42,9 +73,8 @@ pub fn normaliser_url(url: &str) -> anyhow::Result<Url> {
 }
 
 fn client_peering(origine: Url) -> anyhow::Result<reqwest::Client> {
-    Ok(reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(20))
-        .dns_resolver(Arc::new(ResolveurSur))
+    let mut builder = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(25))
         .redirect(Policy::custom(move |attempt| {
             if securite::meme_hote(attempt.url(), &origine)
                 && !securite::hote_interdit(attempt.url())
@@ -53,8 +83,14 @@ fn client_peering(origine: Url) -> anyhow::Result<reqwest::Client> {
             } else {
                 attempt.stop()
             }
-        }))
-        .build()?)
+        }));
+    if let Some(proxy_url) = proxy_actif() {
+        // Avec un proxy SOCKS5h (Tor .onion / I2P .i2p), la résolution DNS passe par le proxy.
+        builder = builder.proxy(reqwest::Proxy::all(&proxy_url)?);
+    } else {
+        builder = builder.dns_resolver(Arc::new(ResolveurSur));
+    }
+    Ok(builder.build()?)
 }
 
 pub async fn tirer_depuis(store: &Shared, url: &str) -> anyhow::Result<RapportTirage> {
@@ -206,4 +242,26 @@ pub fn peering_json(store: &Store) -> anyhow::Result<serde_json::Value> {
             }))
             .collect::<Vec<_>>(),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn valide_proxy_tor_et_i2p() {
+        definir_proxy(Some("socks5h://127.0.0.1:9050")).unwrap();
+        assert_eq!(proxy_actif().as_deref(), Some("socks5h://127.0.0.1:9050"));
+        definir_proxy(Some("socks5h://127.0.0.1:4447")).unwrap();
+        assert_eq!(proxy_actif().as_deref(), Some("socks5h://127.0.0.1:4447"));
+        assert!(definir_proxy(Some("ftp://127.0.0.1:21")).is_err());
+        definir_proxy(None).unwrap();
+        assert!(proxy_actif().is_none());
+    }
+
+    #[test]
+    fn accepte_urls_onion_et_i2p() {
+        assert!(normaliser_url("http://exemple1234567890.onion:4747").is_ok());
+        assert!(normaliser_url("http://moncatalogue.b32.i2p").is_ok());
+    }
 }
