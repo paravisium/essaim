@@ -51,5 +51,17 @@ Un second ordinateur importe le fichier `.essaim.jsonl` d’un premier, puis con
 - Contribution (partage, présence, conservation) sans ratio ni argent
 - Téléchargement et seed BitTorrent intégrés : tant qu’Essaim tourne, le partage continue
 - Les nœuds se trouvent sur le DHT BitTorrent et se recopient les catalogues (même sans ouvrir de port)
+- **Scan antivirus ClamAV obligatoire + SHA-256** : ouverture bloquée tant que ClamAV n'a pas validé les fichiers téléchargés, détection des doubles extensions/exécutables et lien de vérification VirusTotal par hash
+- **Mode serveur / relais 24h/24** : `essaim serveur` (sans navigateur), `Dockerfile`, `docker-compose.yml` et service `systemd` (`packaging/essaim.service`)
+
+## Mode serveur (VPS, NAS, Docker)
+
+```bash
+# Directement en CLI (écoute peering sur 0.0.0.0:4747, sans ouvrir de navigateur)
+essaim serveur
+
+# Ou avec Docker Compose
+docker compose up -d
+```
 
 

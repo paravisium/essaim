@@ -28,6 +28,11 @@ enum Commande {
         #[arg(long)]
         exposer_reseau: bool,
     },
+    /// Démarre un nœud serveur / relais sans navigateur (VPS, NAS, Docker)
+    Serveur {
+        #[arg(long, default_value = "0.0.0.0:4747")]
+        adresse: String,
+    },
     /// Recherche dans le catalogue local
     Chercher {
         requete: String,
@@ -88,7 +93,8 @@ async fn main() -> anyhow::Result<()> {
         Commande::Servir {
             adresse,
             exposer_reseau,
-        } => servir(&adresse, exposer_reseau).await,
+        } => servir(&adresse, exposer_reseau, true).await,
+        Commande::Serveur { adresse } => servir(&adresse, true, false).await,
         Commande::Chercher { requete } => chercher(&requete),
         Commande::Publier {
             titre,
@@ -107,7 +113,11 @@ async fn main() -> anyhow::Result<()> {
     }
 }
 
-async fn servir(adresse: &str, exposer_reseau: bool) -> anyhow::Result<()> {
+async fn servir(
+    adresse: &str,
+    exposer_reseau: bool,
+    ouvrir_navigateur: bool,
+) -> anyhow::Result<()> {
     let addr: SocketAddr = adresse.parse().context("adresse d’écoute invalide")?;
     if !addr.ip().is_loopback() && !exposer_reseau {
         anyhow::bail!(
@@ -123,7 +133,7 @@ async fn servir(adresse: &str, exposer_reseau: bool) -> anyhow::Result<()> {
         Ok(l) => l,
         Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
             println!("Essaim tourne déjà sur {url_ui}.");
-            if std::env::var("ESSAIM_NO_BROWSER").is_err() {
+            if ouvrir_navigateur && std::env::var("ESSAIM_NO_BROWSER").is_err() {
                 let _ = open::that(&url_ui);
             }
             return Ok(());
@@ -163,7 +173,7 @@ async fn servir(adresse: &str, exposer_reseau: bool) -> anyhow::Result<()> {
     if !addr.ip().is_loopback() {
         println!("L’interface reste sur {url_ui} — le réseau ne copie que les catalogues.");
     }
-    if std::env::var("ESSAIM_NO_BROWSER").is_err() {
+    if ouvrir_navigateur && std::env::var("ESSAIM_NO_BROWSER").is_err() {
         let url = url_ui.clone();
         tokio::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(300)).await;

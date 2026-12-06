@@ -1,0 +1,24 @@
+[Unit]
+Description=Essaim — nœud serveur et relais de catalogues P2P
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=essaim
+Group=essaim
+Environment=ESSAIM_HOME=/var/lib/essaim
+Environment=ESSAIM_NO_BROWSER=1
+Environment=RUST_LOG=essaim=info
+StateDirectory=essaim
+StateDirectoryMode=0700
+ExecStart=/usr/bin/essaim serveur --adresse 0.0.0.0:4747
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

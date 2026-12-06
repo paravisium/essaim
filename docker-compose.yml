@@ -1,0 +1,16 @@
+services:
+  essaim:
+    build: .
+    container_name: essaim-serveur
+    restart: unless-stopped
+    environment:
+      ESSAIM_HOME: /data
+      ESSAIM_NO_BROWSER: "1"
+      RUST_LOG: essaim=info
+    ports:
+      - "4747:4747"
+    volumes:
+      - essaim_data:/data
+
+volumes:
+  essaim_data:

@@ -113,6 +113,8 @@
     <a href="#reseau">Le réseau</a>
     <a href="#importer">Passer un catalogue</a>
     <a href="#fichiers">Télécharger</a>
+    <a href="#antivirus">Antivirus &amp; SHA-256</a>
+    <a href="#serveur">Mode serveur</a>
     <a href="#publier">Publier</a>
     <a href="#confiance">Confiance</a>
   </p>
@@ -213,6 +215,33 @@
     </p>
     <p>
       Les profils (léger, équilibré, solidaire) plafonnent seulement le débit.
+    </p>
+  </section>
+
+  <section id="antivirus">
+    <h2>Antivirus ClamAV obligatoire &amp; SHA-256.</h2>
+    <p>
+      Dès qu’un téléchargement se termine, Essaim calcule automatiquement l’empreinte
+      <strong>SHA-256</strong> de chaque fichier, repère les extensions risquées
+      (exécutables, scripts, doubles extensions) et lance un scan <strong>ClamAV</strong>
+      en local (aucun fichier n’est envoyé sur Internet).
+    </p>
+    <p>
+      Le bouton <strong>Ouvrir le dossier</strong> reste bloqué tant que ClamAV n’a pas
+      validé les fichiers. Si une menace est détectée, Essaim met automatiquement le partage
+      en pause pour ne pas la redistribuer. Chaque fichier affiche aussi un lien direct
+      pour vérifier son hash SHA-256 sur <strong>VirusTotal</strong>.
+    </p>
+  </section>
+
+  <section id="serveur">
+    <h2>Faire tourner Essaim sur un serveur (VPS, NAS, Docker).</h2>
+    <p>
+      La commande <code>essaim serveur</code> lance Essaim sans navigateur, en écoutant
+      sur <code>0.0.0.0:4747</code> pour relayer les catalogues sur le réseau tout en gardant
+      l’interface réservée au poste local (<code>127.0.0.1</code>). Un <code>Dockerfile</code>,
+      un <code>docker-compose.yml</code> et un service <code>systemd</code>
+      (<code>packaging/essaim.service</code>) sont fournis dans le dépôt.
     </p>
   </section>
 
