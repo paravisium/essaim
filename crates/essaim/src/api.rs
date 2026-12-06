@@ -8,7 +8,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use essaim_core::{parser_magnet, Publication};
 use serde::Deserialize;
-use tokio::sync::{Mutex, RwLock};
+use tokio::sync::{Mutex, Notify, RwLock};
 
 use crate::securite::{self, MAX_CATALOGUE_OCTETS};
 use crate::store::{chemin_db, Store};
@@ -21,6 +21,7 @@ pub type SharedTorrents = Arc<RwLock<Option<Arc<Moteur>>>>;
 pub struct Etat {
     pub store: Shared,
     pub torrents: SharedTorrents,
+    pub arret: Option<Arc<Notify>>,
 }
 
 const INDEX_HTML: &str = include_str!("../web/index.html");
@@ -29,10 +30,18 @@ const FAQ_HTML: &str = include_str!("../web/faq.html");
 const LOGO_PNG: &[u8] = include_bytes!("../web/logo.png");
 
 pub fn router(store: Shared) -> Router {
-    router_avec(store, Arc::new(RwLock::new(None)))
+    router_avec_arret(store, Arc::new(RwLock::new(None)), None)
 }
 
 pub fn router_avec(store: Shared, torrents: SharedTorrents) -> Router {
+    router_avec_arret(store, torrents, None)
+}
+
+pub fn router_avec_arret(
+    store: Shared,
+    torrents: SharedTorrents,
+    arret: Option<Arc<Notify>>,
+) -> Router {
     Router::new()
         .route("/", get(landing))
         .route("/faq", get(faq))
@@ -67,7 +76,12 @@ pub fn router_avec(store: Shared, torrents: SharedTorrents) -> Router {
         .route("/api/contribution/gardien/{id}", post(epingler))
         .route("/api/contribution/gardien/{id}/retirer", post(retirer_gardien))
         .route("/api/recu", post(recu))
-        .with_state(Etat { store, torrents })
+        .route("/api/quitter", post(quitter))
+        .with_state(Etat {
+            store,
+            torrents,
+            arret,
+        })
         .layer(middleware::from_fn(securite::garde_locale))
         .layer(DefaultBodyLimit::max(MAX_CATALOGUE_OCTETS + 64 * 1024))
 }
@@ -477,6 +491,16 @@ async fn recu(
     let store = etat.store.lock().await;
     let hash = store.integrer_recu(body)?;
     Ok(Json(serde_json::json!({ "hash": hash })))
+}
+
+async fn quitter(State(etat): State<Etat>) -> Json<serde_json::Value> {
+    if let Some(arret) = etat.arret.clone() {
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+            arret.notify_waiters();
+        });
+    }
+    Json(serde_json::json!({ "ok": true }))
 }
 
 pub fn charger_store() -> anyhow::Result<Shared> {

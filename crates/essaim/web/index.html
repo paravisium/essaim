@@ -236,6 +236,7 @@
       <button data-page="publier">Publier</button>
       <button data-page="communautes">Communautés</button>
       <button data-page="contribution">Contribution</button>
+      <button type="button" id="btn-quitter" style="border-color:var(--terre);color:var(--terre)">Quitter</button>
     </nav>
   </header>
   <button type="button" class="bandeau-seed" id="bandeau-seed">Tant qu’Essaim est ouvert, le partage continue.</button>
@@ -771,6 +772,16 @@
     $("bandeau-seed").addEventListener("click", () => montrer("telechargements"));
     $("ouvrir-dossier-racine").addEventListener("click", async () => {
       await fetch("/api/torrents/ouvrir-dossier", { method: "POST" });
+    });
+    $("btn-quitter").addEventListener("click", async () => {
+      if (!confirm("Arrêter Essaim et couper le partage en arrière-plan ?")) return;
+      try {
+        await fetch("/api/quitter", { method: "POST" });
+      } catch {
+        /* déjà arrêté */
+      }
+      document.body.innerHTML = `<main style="padding:3rem 6vw;max-width:36rem"><h1>Essaim est arrêté.</h1><p class="soustitre">Le partage en arrière-plan est coupé. Tu peux fermer cet onglet.</p></main>`;
+      window.close();
     });
 
     chargerFiltres();

@@ -173,7 +173,8 @@ async fn servir(
             }
         });
     }
-    let app = api::router_avec(store, torrents);
+    let arret = std::sync::Arc::new(tokio::sync::Notify::new());
+    let app = api::router_avec_arret(store, torrents, Some(arret.clone()));
     println!("Essaim tourne. Tant qu’il est lancé, le partage continue.");
     println!("Les autres Essaim se trouvent tout seuls (DHT).");
     println!("Présentation  {url_ui}");
@@ -192,6 +193,10 @@ async fn servir(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),
     )
+    .with_graceful_shutdown(async move {
+        arret.notified().await;
+        println!("Arrêt demandé : fermeture propre d’Essaim.");
+    })
     .await?;
     Ok(())
 }
