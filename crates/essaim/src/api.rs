@@ -8,18 +8,19 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use essaim_core::{parser_magnet, Publication};
 use serde::Deserialize;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, RwLock};
 
 use crate::securite::{self, MAX_CATALOGUE_OCTETS};
 use crate::store::{chemin_db, Store};
 use crate::torrent::Moteur;
 
 pub type Shared = Arc<Mutex<Store>>;
+pub type SharedTorrents = Arc<RwLock<Option<Arc<Moteur>>>>;
 
 #[derive(Clone)]
 pub struct Etat {
     pub store: Shared,
-    pub torrents: Option<Arc<Moteur>>,
+    pub torrents: SharedTorrents,
 }
 
 const INDEX_HTML: &str = include_str!("../web/index.html");
@@ -28,10 +29,10 @@ const FAQ_HTML: &str = include_str!("../web/faq.html");
 const LOGO_PNG: &[u8] = include_bytes!("../web/logo.png");
 
 pub fn router(store: Shared) -> Router {
-    router_avec(store, None)
+    router_avec(store, Arc::new(RwLock::new(None)))
 }
 
-pub fn router_avec(store: Shared, torrents: Option<Arc<Moteur>>) -> Router {
+pub fn router_avec(store: Shared, torrents: SharedTorrents) -> Router {
     Router::new()
         .route("/", get(landing))
         .route("/faq", get(faq))
@@ -284,7 +285,7 @@ async fn ouvrir(
     };
     parser_magnet(&magnet).map_err(|_| ApiError(StatusCode::BAD_REQUEST, "magnet invalide".into()))?;
     let mut seed = false;
-    if let Some(moteur) = &etat.torrents {
+    if let Some(moteur) = etat.torrents.read().await.clone() {
         moteur.ajouter(&id, &magnet).await?;
         seed = true;
     }
@@ -292,7 +293,8 @@ async fn ouvrir(
 }
 
 async fn torrents_etat(State(etat): State<Etat>) -> Result<Json<serde_json::Value>, ApiError> {
-    Ok(Json(match &etat.torrents {
+    let moteur = etat.torrents.read().await.clone();
+    Ok(Json(match moteur {
         Some(moteur) => moteur.etat_json(),
         None => serde_json::json!({
             "seed": false,
@@ -308,9 +310,11 @@ async fn antivirus_etat() -> Json<serde_json::Value> {
     Json(serde_json::json!(crate::antivirus::etat_antivirus()))
 }
 
-fn moteur_actif(etat: &Etat) -> Result<&Arc<Moteur>, ApiError> {
+async fn moteur_actif(etat: &Etat) -> Result<Arc<Moteur>, ApiError> {
     etat.torrents
-        .as_ref()
+        .read()
+        .await
+        .clone()
         .ok_or_else(|| ApiError(StatusCode::SERVICE_UNAVAILABLE, "partage indisponible".into()))
 }
 
@@ -318,7 +322,7 @@ async fn torrent_pause(
     State(etat): State<Etat>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    moteur_actif(&etat)?.pause(&id).await?;
+    moteur_actif(&etat).await?.pause(&id).await?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
@@ -326,7 +330,7 @@ async fn torrent_reprendre(
     State(etat): State<Etat>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    moteur_actif(&etat)?.reprendre(&id).await?;
+    moteur_actif(&etat).await?.reprendre(&id).await?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
@@ -334,7 +338,7 @@ async fn torrent_arreter(
     State(etat): State<Etat>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    moteur_actif(&etat)?.arreter(&id, false).await?;
+    moteur_actif(&etat).await?.arreter(&id, false).await?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
@@ -342,7 +346,7 @@ async fn torrent_supprimer(
     State(etat): State<Etat>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    moteur_actif(&etat)?.arreter(&id, true).await?;
+    moteur_actif(&etat).await?.arreter(&id, true).await?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
@@ -350,7 +354,7 @@ async fn torrent_scanner(
     State(etat): State<Etat>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    let rapport = moteur_actif(&etat)?.scanner_torrent(&id).await?;
+    let rapport = moteur_actif(&etat).await?.scanner_torrent(&id).await?;
     Ok(Json(serde_json::json!(rapport)))
 }
 
@@ -358,7 +362,8 @@ async fn torrent_ouvrir_dossier(
     State(etat): State<Etat>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    let dossier = moteur_actif(&etat)?
+    let dossier = moteur_actif(&etat)
+        .await?
         .ouvrir_dossier(&id)
         .await
         .map_err(|e| ApiError(StatusCode::FORBIDDEN, e.to_string()))?;
@@ -366,7 +371,7 @@ async fn torrent_ouvrir_dossier(
 }
 
 async fn torrent_ouvrir_racine(State(etat): State<Etat>) -> Result<Json<serde_json::Value>, ApiError> {
-    let dossier = moteur_actif(&etat)?.ouvrir_dossier_racine()?;
+    let dossier = moteur_actif(&etat).await?.ouvrir_dossier_racine()?;
     Ok(Json(serde_json::json!({ "dossier": dossier })))
 }
 
@@ -426,7 +431,7 @@ async fn reglages_contribution(
             epingles,
         )
     };
-    if let Some(moteur) = &etat.torrents {
+    if let Some(moteur) = etat.torrents.read().await.clone() {
         moteur.appliquer_plafond(debit);
         for (id, magnet) in epingles {
             if parser_magnet(&magnet).is_ok() {
@@ -448,7 +453,7 @@ async fn epingler(
             .publication(&id)?
             .map(|p| p.magnet)
     };
-    if let (Some(moteur), Some(magnet)) = (&etat.torrents, magnet) {
+    if let (Some(moteur), Some(magnet)) = (etat.torrents.read().await.clone(), magnet) {
         if parser_magnet(&magnet).is_ok() {
             let _ = moteur.ajouter(&id, &magnet).await;
         }

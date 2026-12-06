@@ -76,15 +76,18 @@ impl Moteur {
             scans_en_cours: Mutex::new(HashSet::new()),
         });
 
-        let connus = {
-            let s = store.lock().await;
-            s.torrents_enregistres().unwrap_or_default()
-        };
-        for t in connus {
-            if let Err(e) = moteur.ajouter_magnet(&t.magnet).await {
-                tracing::warn!(publication = %t.publication_id, "reprise torrent: {e:#}");
+        let reprise = moteur.clone();
+        tokio::spawn(async move {
+            let connus = {
+                let s = reprise.store.lock().await;
+                s.torrents_enregistres().unwrap_or_default()
+            };
+            for t in connus {
+                if let Err(e) = reprise.ajouter_magnet(&t.magnet).await {
+                    tracing::warn!(publication = %t.publication_id, "reprise torrent: {e:#}");
+                }
             }
-        }
+        });
 
         let tick = moteur.clone();
         tokio::spawn(async move {

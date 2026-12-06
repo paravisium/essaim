@@ -153,17 +153,25 @@ async fn servir(
             let _ = s.tick_presence(60);
         }
     });
-    let torrents = match essaim::torrent::Moteur::demarrer(store.clone()).await {
-        Ok(moteur) => Some(moteur),
-        Err(e) => {
-            tracing::error!("moteur BitTorrent: {e:#}");
-            None
-        }
-    };
-    if let Some(moteur) = torrents.as_ref() {
-        if let Some(dht) = moteur.dht() {
-            essaim::gossip::demarrer(store.clone(), dht, addr.port());
-        }
+    let torrents: api::SharedTorrents =
+        std::sync::Arc::new(tokio::sync::RwLock::new(None));
+    {
+        let store_bt = store.clone();
+        let torrents_bt = torrents.clone();
+        let port = addr.port();
+        tokio::spawn(async move {
+            match essaim::torrent::Moteur::demarrer(store_bt.clone()).await {
+                Ok(moteur) => {
+                    if let Some(dht) = moteur.dht() {
+                        essaim::gossip::demarrer(store_bt, dht, port);
+                    }
+                    *torrents_bt.write().await = Some(moteur);
+                }
+                Err(e) => {
+                    tracing::error!("moteur BitTorrent: {e:#}");
+                }
+            }
+        });
     }
     let app = api::router_avec(store, torrents);
     println!("Essaim tourne. Tant qu’il est lancé, le partage continue.");
