@@ -2,6 +2,7 @@
   <img src="packaging/essaim.png" alt="Logo Essaim" width="110" />
   <h1>Essaim</h1>
   <p><strong>Le catalogue pair-à-pair, libre et local — sans serveur central.</strong></p>
+  <p><strong>Français</strong> · <a href="README.en.md">English</a></p>
 
   <p>
     <a href="https://github.com/paravisium/essaim/releases/latest">

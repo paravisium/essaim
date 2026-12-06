@@ -3,9 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Essaim — questions</title>
-  <meta name="description" content="Identité, catalogues, import de fichier, téléchargement et partage.">
+  <title>Essaim — FAQ</title>
+  <meta name="description" content="Identity, catalogues, import/export, BitTorrent downloads, ClamAV + SHA-256, and server mode.">
   <link rel="icon" href="/logo.png" type="image/png">
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search).get('lang');
+      var s = null; try { s = localStorage.getItem('essaim.lang'); } catch (e) {}
+      var l = q || s || ((navigator.language || 'fr').slice(0, 2) === 'fr' ? 'fr' : 'en');
+      document.documentElement.lang = l === 'en' ? 'en' : 'fr';
+    })();
+  </script>
   <style>
     :root {
       --papier: #f3ead8;
@@ -17,6 +25,7 @@
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
+    html[lang="fr"] [lang="en"]:not(html), html[lang="en"] [lang="fr"]:not(html) { display: none !important; }
     body {
       margin: 0;
       color: var(--encre);
@@ -43,8 +52,11 @@
       font-weight: 700;
     }
     .marque img { width: 42px; height: 42px; border-radius: 10px; }
-    nav { display: flex; gap: 1.1rem; color: var(--encre-douce); }
+    nav { display: flex; gap: 1.1rem; align-items: center; color: var(--encre-douce); flex-wrap: wrap; }
     nav a { text-decoration: none; }
+    .lang { display: inline-flex; border: 1px solid var(--ligne); border-radius: 999px; overflow: hidden; }
+    .lang button { background: none; border: 0; color: var(--encre-douce); font: 600 12px system-ui, sans-serif; padding: 5px 9px; cursor: pointer; }
+    html[lang="fr"] .lang [data-l="fr"], html[lang="en"] .lang [data-l="en"] { background: var(--encre); color: var(--papier); }
     .btn {
       display: inline-block;
       text-decoration: none;
@@ -95,189 +107,120 @@
       Essaim
     </a>
     <nav>
-      <a href="/">Le concept</a>
-      <a href="/catalogue">Le catalogue</a>
+      <a href="/"><span lang="fr">Le concept</span><span lang="en">Overview</span></a>
+      <a href="/catalogue"><span lang="fr">Le catalogue</span><span lang="en">Catalogue</span></a>
+      <span class="lang" role="group" aria-label="Language">
+        <button type="button" data-l="fr">FR</button>
+        <button type="button" data-l="en">EN</button>
+      </span>
     </nav>
   </header>
 
   <div class="hero">
-    <h1>Questions, dans l’ordre.</h1>
-    <p class="lead">
+    <h1><span lang="fr">Questions, dans l’ordre.</span><span lang="en">Questions, in order.</span></h1>
+    <p class="lead" lang="fr">
       Essaim, c’est un catalogue sur votre ordinateur. Les fiches (titre, magnet, signature)
       se recopient de PC à PC. Les gros fichiers, eux, passent par BitTorrent, dans Essaim.
     </p>
+    <p class="lead" lang="en">
+      Essaim is a local catalogue on your computer. Small signed records (title, magnet, signature)
+      replicate peer-to-peer. Actual files transfer via BitTorrent inside Essaim.
+    </p>
   </div>
   <p class="sommaire">
-    <a href="#identite">Identité</a>
-    <a href="#catalogues">Catalogues</a>
-    <a href="#reseau">Le réseau</a>
-    <a href="#importer">Passer un catalogue</a>
-    <a href="#fichiers">Télécharger</a>
-    <a href="#antivirus">Antivirus &amp; SHA-256</a>
-    <a href="#serveur">Mode serveur</a>
-    <a href="#publier">Publier</a>
-    <a href="#confiance">Confiance</a>
+    <a href="#identite"><span lang="fr">Identité</span><span lang="en">Identity</span></a>
+    <a href="#catalogues"><span lang="fr">Catalogues</span><span lang="en">Catalogues</span></a>
+    <a href="#reseau"><span lang="fr">Le réseau</span><span lang="en">Network</span></a>
+    <a href="#importer"><span lang="fr">Passer un catalogue</span><span lang="en">Import / Export</span></a>
+    <a href="#fichiers"><span lang="fr">Télécharger</span><span lang="en">Downloads</span></a>
+    <a href="#antivirus"><span lang="fr">Antivirus &amp; SHA-256</span><span lang="en">Antivirus &amp; SHA-256</span></a>
+    <a href="#serveur"><span lang="fr">Mode serveur</span><span lang="en">Server mode</span></a>
+    <a href="#publier"><span lang="fr">Publier</span><span lang="en">Publish</span></a>
+    <a href="#confiance"><span lang="fr">Confiance</span><span lang="en">Local trust</span></a>
   </p>
 
   <section id="identite">
-    <h2>Votre identité, c’est quoi ?</h2>
-    <p>
-      Au premier lancement, Essaim crée une clé sur <em>cet</em> ordinateur.
-      Pas de compte, pas de mot de passe, pas d’inscription quelque part.
-      C’est juste une signature : « ces fiches viennent de cette clé ».
-    </p>
-    <p>
-      Dans Communautés, la ligne
-      <span class="cle">essaim://canal/…</span>
-      c’est cette clé, écrite en lien. Vous pouvez la montrer, la coller, la donner.
-      Elle désigne votre canal (le groupe que vous signez), pas un site web.
-    </p>
-    <p>
-      Si vous réinstallez sans garder le dossier de données Essaim, c’est une
-      <em>nouvelle</em> identité. L’ancienne clé ne revient pas toute seule.
-    </p>
+    <h2><span lang="fr">Votre identité, c’est quoi ?</span><span lang="en">What is your identity?</span></h2>
+    <div lang="fr">
+      <p>Au premier lancement, Essaim crée une clé sur <em>cet</em> ordinateur. Pas de compte, pas de mot de passe, pas d’inscription quelque part. C’est juste une signature : « ces fiches viennent de cette clé ».</p>
+      <p>Dans Communautés, la ligne <span class="cle">essaim://canal/…</span> c’est cette clé, écrite en lien. Vous pouvez la montrer, la coller, la donner. Elle désigne votre canal, pas un site web.</p>
+      <p>Si vous réinstallez sans garder le dossier de données Essaim, c’est une <em>nouvelle</em> identité.</p>
+    </div>
+    <div lang="en">
+      <p>On first launch, Essaim generates an Ed25519 key pair on <em>this</em> computer. No account, no email, no password — just a cryptographic signature proving which channel signed each record.</p>
+      <p>In Communities, <span class="cle">essaim://canal/…</span> is your public key link. You can share it freely.</p>
+      <p>If you reinstall without keeping your Essaim data folder, a new identity is generated.</p>
+    </div>
   </section>
 
   <section id="catalogues">
-    <h2>Un catalogue, ce n’est pas le fichier.</h2>
-    <p>
-      Une fiche, c’est petit : un titre, quelques infos, un magnet, une signature.
-      Ça tient dans un texte. Ça, c’est le catalogue. Ça vit chez vous, en local.
-    </p>
-    <p>
-      Le film, l’ISO, l’archive, c’est autre chose : ça se télécharge dans l’onglet
-      <strong>Fichiers</strong>, et ça se partage tant qu’Essaim tourne.
-    </p>
-    <p>
-      Chercher dans Essaim, c’est chercher dans les fiches que vous avez déjà.
-      Si un groupe n’est pas chez vous, ses titres n’apparaissent pas.
-      Les catalogues se recopient tout seuls entre Essaim allumés
-      (<a href="#reseau">le réseau</a>), ou à la main avec un fichier
-      (<a href="#importer">exporter / importer</a>).
-    </p>
+    <h2><span lang="fr">Un catalogue, ce n’est pas le fichier.</span><span lang="en">A catalogue is not the file.</span></h2>
+    <p lang="fr">Une fiche, c’est petit : un titre, quelques infos, un magnet, une signature. Ça vit chez vous, en local. Le film, l’ISO ou l’archive se télécharge dans l’onglet <strong>Fichiers</strong> via BitTorrent.</p>
+    <p lang="en">A record is tiny: a title, metadata, a magnet link, and a signature stored locally in SQLite. The actual ISO, movie, or archive downloads via BitTorrent in the <strong>Files</strong> tab.</p>
   </section>
 
   <section id="reseau">
-    <h2>Les Essaim se trouvent tout seuls ?</h2>
-    <p>
-      Oui. Tant qu’Essaim est ouvert, il s’annonce sur le même DHT que BitTorrent.
-      Les autres Essaim le voient, recopient ses catalogues (les petites fiches signées),
-      et lui recopient les leurs. Pas d’adresse à coller, pas de site au milieu.
-      C’est un réseau à côté : les ordis se parlent.
-    </p>
-    <p>
-      Un VPN, très souvent, n’ouvre pas de port. Ce n’est pas grave : Essaim
-      n’attend pas qu’on vienne chez vous. Il va vers les autres, comme BitTorrent
-      (connexion sortante). Vos catalogues partent avec ; les leurs reviennent.
-      Pas besoin d’ouvrir un port sur le VPN.
-    </p>
-    <p>
-      Derrière une box ou un VPN, ceux qui sont joignables servent de relais
-      naturel : vous leur donnez vos fiches, d’autres les reprennent là.
-      Les gros fichiers passent déjà par BitTorrent de la même façon.
-    </p>
-    <p>
-      L’écran (chercher, publier) reste sur votre machine, en local.
-      Le réseau ne copie que les catalogues.
-    </p>
+    <h2><span lang="fr">Les Essaim se trouvent tout seuls ?</span><span lang="en">How do Essaim nodes find each other?</span></h2>
+    <p lang="fr">Oui. Tant qu’Essaim est ouvert, il s’annonce sur le DHT BitTorrent. Les autres Essaim le voient, recopient ses catalogues signés et lui recopient les leurs. Même derrière une box ou un VPN sans port ouvert, les connexions sortantes suffisent. L’interface web reste strictement locale.</p>
+    <p lang="en">Yes. While Essaim is running, it announces on the BitTorrent DHT, pulls catalogues from reachable peers, and pushes its own via outbound connections (works behind NAT or VPN without port forwarding). The web UI always stays local-only.</p>
   </section>
 
   <section id="importer">
-    <h2>Comment on se passe un catalogue ?</h2>
-    <p>
-      Avec un fichier, si vous voulez le faire à la main (USB, mail), ou si
-      l’autre n’a pas Essaim allumé. Quelqu’un clique <strong>Exporter</strong> sur un canal :
-      ça sort un <code>.essaim.jsonl</code> — un texte, des fiches signées.
-      Il vous le donne comme n’importe quel fichier : clé USB, mail, messagerie,
-      le coller tel quel.
-    </p>
-    <p>
-      Chez vous, Communautés → choisir le fichier ou coller le texte →
-      <strong>Importer</strong>. Les fiches se mélangent aux vôtres.
-      Ensuite le catalogue est local. Plus besoin de l’autre personne.
-    </p>
-    <p>
-      Les gros fichiers (films, ISO…) ne sont pas dans ce texte. Eux, c’est
-      l’onglet Fichiers, via le magnet, une fois la fiche chez vous.
-    </p>
+    <h2><span lang="fr">Comment on se passe un catalogue ?</span><span lang="en">How do you share a catalogue offline?</span></h2>
+    <p lang="fr">Cliquez <strong>Exporter</strong> sur un canal pour obtenir un fichier <code>.essaim.jsonl</code> (des fiches signées en texte). Transmettez-le par clé USB, mail ou messagerie ; l’autre personne l’importe dans <strong>Communautés → Importer</strong>.</p>
+    <p lang="en">Click <strong>Export</strong> on any channel to save a <code>.essaim.jsonl</code> file (signed text records). Share it over USB, email, or chat; the recipient imports it under <strong>Communities → Import</strong>.</p>
   </section>
 
   <section id="fichiers">
-    <h2>Télécharger, partager, dossier.</h2>
-    <p>
-      Dans le catalogue, <strong>Télécharger</strong> lance le magnet <em>dans Essaim</em>.
-      L’onglet Fichiers montre où ça atterrit, la progression, ce qui est déjà envoyé.
-    </p>
-    <p>
-      Tant qu’Essaim est ouvert (fenêtre ou terminal), le partage continue.
-      Vous pouvez quand même : pause, reprendre, arrêter le partage (les fichiers
-      restent), supprimer les fichiers, ouvrir le dossier.
-    </p>
-    <p>
-      Les profils (léger, équilibré, solidaire) plafonnent seulement le débit.
-    </p>
+    <h2><span lang="fr">Télécharger, partager, dossier.</span><span lang="en">Downloading &amp; seeding.</span></h2>
+    <p lang="fr">Dans le catalogue, <strong>Télécharger</strong> lance le magnet dans Essaim. L’onglet <strong>Fichiers</strong> montre la progression, le dossier, et permet de mettre en pause, arrêter le partage ou supprimer les fichiers.</p>
+    <p lang="en">Clicking <strong>Download</strong> starts the magnet inside Essaim. The <strong>Files</strong> tab shows progress, upload stats, and controls to pause, stop seeding, or delete downloaded files.</p>
   </section>
 
   <section id="antivirus">
-    <h2>Antivirus ClamAV obligatoire &amp; SHA-256.</h2>
-    <p>
-      Dès qu’un téléchargement se termine, Essaim calcule automatiquement l’empreinte
-      <strong>SHA-256</strong> de chaque fichier, repère les extensions risquées
-      (exécutables, scripts, doubles extensions) et lance un scan <strong>ClamAV</strong>
-      en local (aucun fichier n’est envoyé sur Internet).
-    </p>
-    <p>
-      Le bouton <strong>Ouvrir le dossier</strong> reste bloqué tant que ClamAV n’a pas
-      validé les fichiers. Si une menace est détectée, Essaim met automatiquement le partage
-      en pause pour ne pas la redistribuer. Chaque fichier affiche aussi un lien direct
-      pour vérifier son hash SHA-256 sur <strong>VirusTotal</strong>.
-    </p>
+    <h2><span lang="fr">Antivirus ClamAV obligatoire &amp; SHA-256.</span><span lang="en">Mandatory ClamAV antivirus &amp; SHA-256.</span></h2>
+    <div lang="fr">
+      <p>Dès qu’un téléchargement se termine, Essaim calcule automatiquement l’empreinte <strong>SHA-256</strong> de chaque fichier, repère les extensions risquées (exécutables, scripts, doubles extensions) et lance un scan <strong>ClamAV</strong> en local (aucun fichier n’est envoyé sur Internet).</p>
+      <p>Le bouton <strong>Ouvrir le dossier</strong> reste bloqué tant que ClamAV n’a pas validé les fichiers. Si une menace est détectée, Essaim met automatiquement le partage en pause. Chaque fichier affiche aussi un lien direct pour vérifier son hash SHA-256 sur <strong>VirusTotal</strong>.</p>
+    </div>
+    <div lang="en">
+      <p>As soon as a download completes, Essaim computes each file’s <strong>SHA-256</strong> hash, flags risky/double extensions (executables, scripts), and runs a mandatory <strong>local ClamAV scan</strong> (zero files are ever uploaded to external servers).</p>
+      <p><strong>Open folder</strong> remains locked until ClamAV validates the files. If malware is detected, Essaim automatically pauses seeding. Every file also includes a direct hash-only <strong>VirusTotal</strong> lookup link.</p>
+    </div>
   </section>
 
   <section id="serveur">
-    <h2>Faire tourner Essaim sur un serveur (VPS, NAS, Docker).</h2>
-    <p>
-      La commande <code>essaim serveur</code> lance Essaim sans navigateur, en écoutant
-      sur <code>0.0.0.0:4747</code> pour relayer les catalogues sur le réseau tout en gardant
-      l’interface réservée au poste local (<code>127.0.0.1</code>). Un <code>Dockerfile</code>,
-      un <code>docker-compose.yml</code> et un service <code>systemd</code>
-      (<code>packaging/essaim.service</code>) sont fournis dans le dépôt.
-    </p>
+    <h2><span lang="fr">Faire tourner Essaim sur un serveur (VPS, NAS, Docker).</span><span lang="en">Running Essaim on a server (VPS, NAS, Docker).</span></h2>
+    <p lang="fr">La commande <code>essaim serveur</code> lance Essaim sans navigateur, en écoutant sur <code>0.0.0.0:4747</code> pour relayer les catalogues tout en gardant l’interface réservée au poste local (<code>127.0.0.1</code>). Un <code>Dockerfile</code>, un <code>docker-compose.yml</code> et un service <code>systemd</code> (<code>packaging/essaim.service</code>) sont fournis.</p>
+    <p lang="en"><code>essaim serveur</code> runs Essaim headless on <code>0.0.0.0:4747</code> to relay catalogues while keeping the web UI restricted to localhost (<code>127.0.0.1</code>). A <code>Dockerfile</code>, <code>docker-compose.yml</code>, and hardened <code>systemd</code> unit (<code>packaging/essaim.service</code>) are included.</p>
   </section>
 
   <section id="publier">
-    <h2>Publier, ça signe une fiche.</h2>
-    <p>
-      Vous donnez un titre, un magnet, éventuellement une description.
-      Essaim signe avec votre clé et l’ajoute à votre canal. Le gros fichier,
-      il faut déjà qu’il existe en BitTorrent (le magnet).
-    </p>
-    <p>
-      Pour que d’autres voient votre fiche, vous exportez le canal et vous
-      leur passez le fichier. Ils importent. Ils ne « s’abonnent » pas
-      à un serveur central : ils se recopient chez eux.
-    </p>
+    <h2><span lang="fr">Publier, ça signe une fiche.</span><span lang="en">Publishing signs a record.</span></h2>
+    <p lang="fr">Vous donnez un titre, un magnet et une description. Essaim signe la fiche avec votre clé Ed25519 et l’ajoute à votre canal.</p>
+    <p lang="en">Provide a title, magnet link, and description. Essaim signs the record with your Ed25519 key and appends it to your channel log.</p>
   </section>
 
   <section id="confiance">
-    <h2>Faire confiance, masquer.</h2>
-    <p>
-      <strong>Faire confiance</strong>, c’est local : vous marquez un groupe
-      comme fiable <em>pour vous</em>. Ça n’oblige personne d’autre.
-    </p>
-    <p>
-      <strong>Masquer</strong> cache ses fiches dans votre recherche.
-      Les données restent sur le disque ; vous pouvez réafficher plus tard.
-    </p>
-    <p>
-      Au premier démarrage, trois canaux d’exemple sont déjà là (logiciels,
-      œuvres, archives). Ce sont des illustrations signées, pour que la barre
-      de recherche ne soit pas vide.
-    </p>
+    <h2><span lang="fr">Faire confiance, masquer.</span><span lang="en">Local trust &amp; hiding.</span></h2>
+    <p lang="fr"><strong>Faire confiance</strong> et <strong>Masquer</strong> sont 100 % locaux : vos choix n’affectent que votre machine.</p>
+    <p lang="en"><strong>Trust</strong> and <strong>Hide</strong> are 100% local: your choices only affect your own search results.</p>
   </section>
 
   <footer>
-    <a class="btn" href="/catalogue">Retour au catalogue</a>
+    <a class="btn" href="/catalogue">
+      <span lang="fr">Retour au catalogue</span>
+      <span lang="en">Back to catalogue</span>
+    </a>
   </footer>
+  <script>
+    document.querySelectorAll('.lang button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var l = b.getAttribute('data-l');
+        document.documentElement.lang = l;
+        try { localStorage.setItem('essaim.lang', l); } catch (e) {}
+      });
+    });
+  </script>
 </body>
 </html>

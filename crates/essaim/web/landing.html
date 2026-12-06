@@ -4,8 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Essaim</title>
-  <meta name="description" content="Essaim est un catalogue pair-à-pair : des groupes publient des fiches, vous cherchez sur votre ordinateur, BitTorrent télécharge.">
+  <meta name="description" content="Essaim is a peer-to-peer BitTorrent catalogue: communities sign records, you search locally, BitTorrent downloads and ClamAV scans.">
   <link rel="icon" href="/logo.png" type="image/png">
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search).get('lang');
+      var s = null; try { s = localStorage.getItem('essaim.lang'); } catch (e) {}
+      var l = q || s || ((navigator.language || 'fr').slice(0, 2) === 'fr' ? 'fr' : 'en');
+      document.documentElement.lang = l === 'en' ? 'en' : 'fr';
+    })();
+  </script>
   <style>
     :root {
       --papier: #f3ead8;
@@ -16,6 +24,7 @@
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
+    html[lang="fr"] [lang="en"]:not(html), html[lang="en"] [lang="fr"]:not(html) { display: none !important; }
     body {
       margin: 0;
       color: var(--encre);
@@ -42,8 +51,11 @@
       font-weight: 700;
     }
     .marque img { width: 42px; height: 42px; border-radius: 10px; }
-    nav { display: flex; gap: 1.1rem; color: var(--encre-douce); }
+    nav { display: flex; gap: 1.1rem; align-items: center; color: var(--encre-douce); flex-wrap: wrap; }
     nav a { text-decoration: none; }
+    .lang { display: inline-flex; border: 1px solid var(--ligne); border-radius: 999px; overflow: hidden; }
+    .lang button { background: none; border: 0; color: var(--encre-douce); font: 600 12px system-ui, sans-serif; padding: 5px 9px; cursor: pointer; }
+    html[lang="fr"] .lang [data-l="fr"], html[lang="en"] .lang [data-l="en"] { background: var(--encre); color: var(--papier); }
     .btn {
       display: inline-block;
       text-decoration: none;
@@ -85,62 +97,102 @@
       Essaim
     </a>
     <nav>
-      <a href="#marche">Comment ça marche</a>
-      <a href="/faq">Questions</a>
-      <a href="/catalogue">Le catalogue</a>
+      <a href="#marche"><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></a>
+      <a href="/faq"><span lang="fr">Questions</span><span lang="en">FAQ</span></a>
+      <a href="/catalogue"><span lang="fr">Le catalogue</span><span lang="en">Catalogue</span></a>
+      <span class="lang" role="group" aria-label="Language">
+        <button type="button" data-l="fr">FR</button>
+        <button type="button" data-l="en">EN</button>
+      </span>
     </nav>
   </header>
 
   <div class="hero">
-    <img class="logo" src="/logo.png" alt="Essaim d’abeilles">
-    <h1>Essaim, c’est un catalogue qui circule de PC à PC.</h1>
+    <img class="logo" src="/logo.png" alt="Essaim">
+    <h1>
+      <span lang="fr">Essaim, c’est un catalogue qui circule de PC à PC.</span>
+      <span lang="en">Essaim is a catalogue that travels from PC to PC.</span>
+    </h1>
     <p class="lead">
-      Des groupes publient des fiches (un titre, un magnet, une signature).
-      Ceux qui les suivent se les recopient. Chez vous, ça devient un catalogue
-      où on cherche. Essaim télécharge et continue de partager tant qu’il tourne.
+      <span lang="fr">Des groupes publient des fiches (un titre, un magnet, une signature). Ceux qui les suivent se les recopient. Chez vous, ça devient un catalogue où on cherche. Essaim télécharge et continue de partager tant qu’il tourne.</span>
+      <span lang="en">Communities publish signed records (title, magnet, signature). Followers replicate them locally. On your computer, it becomes a searchable catalogue. Essaim downloads and keeps seeding while it runs.</span>
     </p>
-    <a class="btn" href="/catalogue">Voir le catalogue</a>
+    <a class="btn" href="/catalogue">
+      <span lang="fr">Voir le catalogue</span>
+      <span lang="en">Open catalogue</span>
+    </a>
   </div>
 
   <section id="marche">
-    <h2>Comment ça marche</h2>
-    <ol>
+    <h2><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h2>
+    <ol lang="fr">
       <li>Un groupe a une clé. C’est avec ça qu’il signe ses publications.</li>
       <li>Il ajoute une fiche : nom du contenu, quelques infos, le magnet.</li>
       <li>Vous suivez ce groupe. Les catalogues circulent entre Essaim allumés, ou par un fichier exporté.</li>
       <li>Vous tapez un titre. Essaim cherche dans ce que vous avez déjà en local.</li>
       <li>Vous cliquez, Essaim télécharge et continue de partager tant qu’il tourne.</li>
     </ol>
+    <ol lang="en">
+      <li>Each community has an Ed25519 key to sign its records.</li>
+      <li>It publishes a record: title, metadata, and BitTorrent magnet.</li>
+      <li>You follow that channel. Catalogues replicate between running Essaim nodes or via an exported file.</li>
+      <li>You type a title. Essaim searches strictly in your local SQLite index.</li>
+      <li>You click download: Essaim fetches the files, scans them with ClamAV, and seeds while running.</li>
+    </ol>
   </section>
 
   <section>
-    <h2>Les abonnements</h2>
-    <p>
+    <h2><span lang="fr">Les abonnements</span><span lang="en">Subscriptions</span></h2>
+    <p lang="fr">
       Chacun choisit les groupes qu’il suit. Les catalogues arrivent tout seuls
       des autres Essaim allumés, ou par un fichier. Une seule barre de recherche.
     </p>
-  </section>
-
-  <section>
-    <h2>Le partage</h2>
-    <p>
-      Tant qu’Essaim est lancé — fenêtre ou terminal — il envoie.
-      Les profils plafonnent seulement le débit. Fermer Essaim arrête le partage.
+    <p lang="en">
+      Everyone chooses which channels to follow, trust, or hide locally. Catalogues arrive
+      from other running Essaim nodes or via exported files — all in one search bar.
     </p>
   </section>
 
   <section>
-    <h2>Sécurité &amp; mode serveur</h2>
-    <p>
+    <h2><span lang="fr">Le partage</span><span lang="en">Seeding</span></h2>
+    <p lang="fr">
+      Tant qu’Essaim est lancé — fenêtre ou terminal — il envoie.
+      Les profils plafonnent seulement le débit. Fermer Essaim arrête le partage.
+    </p>
+    <p lang="en">
+      As long as Essaim is running, it keeps seeding. Profiles only cap upload bandwidth.
+      Closing Essaim stops seeding cleanly.
+    </p>
+  </section>
+
+  <section>
+    <h2><span lang="fr">Sécurité &amp; mode serveur</span><span lang="en">Security &amp; server mode</span></h2>
+    <p lang="fr">
       Chaque téléchargement est analysé en local par <strong>ClamAV</strong> (obligatoire
       avant ouverture) avec calcul d’empreinte <strong>SHA-256</strong> et lien de vérification
       VirusTotal par hash. Essaim peut aussi tourner 24h/24 sur un serveur ou NAS via
       <code>essaim serveur</code>, Docker ou systemd.
     </p>
+    <p lang="en">
+      Every download is scanned locally by <strong>ClamAV</strong> (mandatory before opening
+      the folder) with automatic <strong>SHA-256</strong> hashing and hash-only VirusTotal links.
+      Essaim can also run 24/7 headless on a VPS, NAS, or Proxmox via <code>essaim serveur</code>,
+      Docker, or systemd.
+    </p>
   </section>
 
   <footer>
-    Essaim, logiciel libre.
+    <span lang="fr">Essaim, logiciel libre (MIT).</span>
+    <span lang="en">Essaim, free &amp; open-source software (MIT).</span>
   </footer>
+  <script>
+    document.querySelectorAll('.lang button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var l = b.getAttribute('data-l');
+        document.documentElement.lang = l;
+        try { localStorage.setItem('essaim.lang', l); } catch (e) {}
+      });
+    });
+  </script>
 </body>
 </html>

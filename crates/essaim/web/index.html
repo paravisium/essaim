@@ -3,8 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Essaim — catalogue pair-à-pair</title>
+  <title>Essaim — P2P Catalogue</title>
   <link rel="icon" href="/logo.png" type="image/png">
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search).get('lang');
+      var s = null; try { s = localStorage.getItem('essaim.lang'); } catch (e) {}
+      var l = q || s || ((navigator.language || 'fr').slice(0, 2) === 'fr' ? 'fr' : 'en');
+      document.documentElement.lang = l === 'en' ? 'en' : 'fr';
+    })();
+  </script>
   <style>
     :root {
       --papier: #f3ead8;
@@ -54,7 +62,10 @@
       font-weight: 700;
     }
     .marque img { width: 36px; height: 36px; border-radius: 8px; }
-    nav { display: flex; gap: 0.4rem; }
+    nav { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+    .lang { display: inline-flex; border: 1px solid var(--ligne); border-radius: 999px; overflow: hidden; }
+    .lang button { background: none; border: 0; color: var(--encre-douce); font: 600 12px system-ui, sans-serif; padding: 5px 9px; cursor: pointer; border-radius: 0; }
+    html[lang="fr"] .lang [data-l="fr"], html[lang="en"] .lang [data-l="en"] { background: var(--encre); color: var(--papier); }
     nav button, .btn {
       font: inherit;
       border: 1px solid var(--ligne);
@@ -229,14 +240,18 @@
       Essaim
     </a>
     <nav>
-      <a href="/" style="align-self:center;text-decoration:none;color:var(--encre-douce);font-size:.92rem">Le concept</a>
-      <a href="/faq" style="align-self:center;text-decoration:none;color:var(--encre-douce);font-size:.92rem">Questions</a>
-      <button data-page="catalogue" class="actif">Catalogue</button>
-      <button data-page="telechargements">Fichiers</button>
-      <button data-page="publier">Publier</button>
-      <button data-page="communautes">Communautés</button>
-      <button data-page="contribution">Contribution</button>
-      <button type="button" id="btn-quitter" style="border-color:var(--terre);color:var(--terre)">Quitter</button>
+      <a href="/" data-i18n="nav_concept" style="align-self:center;text-decoration:none;color:var(--encre-douce);font-size:.92rem">Le concept</a>
+      <a href="/faq" data-i18n="nav_faq" style="align-self:center;text-decoration:none;color:var(--encre-douce);font-size:.92rem">Questions</a>
+      <button data-page="catalogue" data-i18n="nav_catalogue" class="actif">Catalogue</button>
+      <button data-page="telechargements" data-i18n="nav_fichiers">Fichiers</button>
+      <button data-page="publier" data-i18n="nav_publier">Publier</button>
+      <button data-page="communautes" data-i18n="nav_communautes">Communautés</button>
+      <button data-page="contribution" data-i18n="nav_contribution">Contribution</button>
+      <span class="lang" role="group" aria-label="Language">
+        <button type="button" data-l="fr">FR</button>
+        <button type="button" data-l="en">EN</button>
+      </span>
+      <button type="button" id="btn-quitter" data-i18n="btn_quitter" style="border-color:var(--terre);color:var(--terre)">Quitter</button>
     </nav>
   </header>
   <button type="button" class="bandeau-seed" id="bandeau-seed">Tant qu’Essaim est ouvert, le partage continue.</button>
@@ -336,6 +351,80 @@
     </div>
   </div>
   <script>
+    const I18N = {
+      fr: {
+        nav_concept: "Le concept", nav_faq: "Questions", nav_catalogue: "Catalogue",
+        nav_fichiers: "Fichiers", nav_publier: "Publier", nav_communautes: "Communautés",
+        nav_contribution: "Contribution", btn_quitter: "Quitter",
+        search_ph: "Rechercher un titre, un logiciel, une archive…", search_btn: "Chercher",
+        all: "Tous", download: "Télécharger", keep: "Conserver",
+        confirm_quit: "Arrêter Essaim et couper le partage en arrière-plan ?",
+        stopped_h1: "Essaim est arrêté.",
+        stopped_p: "Le partage en arrière-plan est coupé. Tu peux fermer cet onglet.",
+        open_root: "Ouvrir le dossier",
+        files_h1: "Fichiers",
+        files_sub: "Téléchargement, analyse ClamAV obligatoire + SHA-256 et partage. Un dossier ne s’ouvre qu’après validation ClamAV.",
+        pub_h1: "Publier une fiche",
+        comm_h1: "Communautés",
+        contrib_h1: "Contribution",
+        onb_title: "Combien de débit tu laisses ?",
+        seed_banner: "Tant qu’Essaim est ouvert, le partage continue."
+      },
+      en: {
+        nav_concept: "Overview", nav_faq: "FAQ", nav_catalogue: "Catalogue",
+        nav_fichiers: "Files", nav_publier: "Publish", nav_communautes: "Communities",
+        nav_contribution: "Contribution", btn_quitter: "Quit",
+        search_ph: "Search a title, software, archive…", search_btn: "Search",
+        all: "All", download: "Download", keep: "Preserve",
+        confirm_quit: "Stop Essaim and background seeding?",
+        stopped_h1: "Essaim is stopped.",
+        stopped_p: "Background seeding has stopped. You can close this tab.",
+        open_root: "Open folder",
+        files_h1: "Files",
+        files_sub: "Downloads, mandatory ClamAV scan + SHA-256 and seeding. Folders only unlock after ClamAV validation.",
+        pub_h1: "Publish a record",
+        comm_h1: "Communities",
+        contrib_h1: "Contribution",
+        onb_title: "How much upload bandwidth do you want to share?",
+        seed_banner: "While Essaim is running, seeding continues."
+      }
+    };
+    const lang = () => (document.documentElement.lang === "en" ? "en" : "fr");
+    const tr = (k) => (I18N[lang()] && I18N[lang()][k]) || I18N.fr[k] || k;
+    function appliquerLangue() {
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = tr(el.dataset.i18n);
+      });
+      const qEl = document.getElementById("q");
+      if (qEl) qEl.placeholder = tr("search_ph");
+      const btnSearch = document.querySelector("#form-recherche button[type=submit]");
+      if (btnSearch) btnSearch.textContent = tr("search_btn");
+      const openRoot = document.getElementById("ouvrir-dossier-racine");
+      if (openRoot) openRoot.textContent = tr("open_root");
+      const fH1 = document.querySelector("#page-telechargements h1");
+      if (fH1) fH1.textContent = tr("files_h1");
+      const fSub = document.querySelector("#page-telechargements .soustitre");
+      if (fSub) fSub.textContent = tr("files_sub");
+      const pH1 = document.querySelector("#page-publier h1");
+      if (pH1) pH1.textContent = tr("pub_h1");
+      const cH1 = document.querySelector("#page-communautes h1");
+      if (cH1) cH1.textContent = tr("comm_h1");
+      const ctH1 = document.querySelector("#page-contribution h1");
+      if (ctH1) ctH1.textContent = tr("contrib_h1");
+      const onbT = document.querySelector("#onboarding strong");
+      if (onbT) onbT.textContent = tr("onb_title");
+    }
+    document.querySelectorAll(".lang button").forEach((b) => {
+      b.addEventListener("click", () => {
+        const l = b.getAttribute("data-l");
+        document.documentElement.lang = l;
+        try { localStorage.setItem("essaim.lang", l); } catch {}
+        appliquerLangue();
+        chargerFiltres();
+        chercher();
+      });
+    });
+
     const $ = (id) => document.getElementById(id);
     const pages = ["catalogue", "telechargements", "publier", "communautes", "contribution"];
     let categorie = "tous";
@@ -372,7 +461,7 @@
       const data = await fetch("/api/categories").then((r) => r.json());
       const cats = data.categories || [];
       const actuel = categorie;
-      $("filtres").innerHTML = [["tous", "Tous"], ...cats.map((c) => [c, c])]
+      $("filtres").innerHTML = [["tous", tr("all")], ...cats.map((c) => [c, c])]
         .map(([id, label]) =>
           `<button type="button" data-cat="${escapeHtml(id)}" class="${id.toLowerCase() === actuel.toLowerCase() ? "actif" : ""}">${escapeHtml(label)}</button>`
         )
@@ -420,9 +509,9 @@
           </div>
           <div class="actions">
             ${typeof p.magnet === "string" && p.magnet.toLowerCase().startsWith("magnet:?")
-              ? `<button class="btn miel" data-open="${escapeHtml(p.id)}">Télécharger</button>`
+              ? `<button class="btn miel" data-open="${escapeHtml(p.id)}">${escapeHtml(tr("download"))}</button>`
               : ""}
-            ${p.rare && !p.gardien ? `<button class="btn" data-garder="${escapeHtml(p.id)}">Conserver</button>` : ""}
+            ${p.rare && !p.gardien ? `<button class="btn" data-garder="${escapeHtml(p.id)}">${escapeHtml(tr("keep"))}</button>` : ""}
           </div>
         </article>
       `).join("");
@@ -774,16 +863,17 @@
       await fetch("/api/torrents/ouvrir-dossier", { method: "POST" });
     });
     $("btn-quitter").addEventListener("click", async () => {
-      if (!confirm("Arrêter Essaim et couper le partage en arrière-plan ?")) return;
+      if (!confirm(tr("confirm_quit"))) return;
       try {
         await fetch("/api/quitter", { method: "POST" });
       } catch {
         /* déjà arrêté */
       }
-      document.body.innerHTML = `<main style="padding:3rem 6vw;max-width:36rem"><h1>Essaim est arrêté.</h1><p class="soustitre">Le partage en arrière-plan est coupé. Tu peux fermer cet onglet.</p></main>`;
+      document.body.innerHTML = `<main style="padding:3rem 6vw;max-width:36rem"><h1>${escapeHtml(tr("stopped_h1"))}</h1><p class="soustitre">${escapeHtml(tr("stopped_p"))}</p></main>`;
       window.close();
     });
 
+    appliquerLangue();
     chargerFiltres();
     chercher();
     rafraichirSeed();
