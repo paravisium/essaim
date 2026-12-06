@@ -1,0 +1,21 @@
+pub mod canonical;
+pub mod channel;
+pub mod error;
+pub mod event;
+pub mod french;
+pub mod identity;
+pub mod magnet;
+pub mod receipt;
+pub mod record;
+pub mod uri;
+
+pub use canonical::{canonical_bytes, to_canonical_string};
+pub use channel::{enveloppe_suivante, verifier_chaine};
+pub use error::{Error, Result};
+pub use event::{Evenement, Publication};
+pub use french::{est_pertinent, mots, normaliser, score_titre};
+pub use identity::{est_cle_demo_connue, identite_demo, ClePublique, Identite, NOMS_DEMO};
+pub use magnet::{parser_magnet, Magnet};
+pub use receipt::{est_rare, poids_rarete, Recu, RecuPayload};
+pub use record::{Enveloppe, Payload};
+pub use uri::{lien_canal, parser_lien, LienEssaim};

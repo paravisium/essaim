@@ -1,0 +1,12 @@
+/target
+/data
+/.essaim-dev
+/.essaim-dev-b
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+/dist
+/essaim-i2p-v2
+/essaim-i2p-v2.zip

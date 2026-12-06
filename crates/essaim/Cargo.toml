@@ -1,0 +1,46 @@
+[package]
+name = "essaim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Catalogue pair-à-pair : chercher et publier des fiches BitTorrent signées"
+rust-version.workspace = true
+
+[package.metadata.deb]
+maintainer = "Essaim <essaim@localhost>"
+section = "net"
+priority = "optional"
+extended-description = """\
+Essaim sert à retrouver des fichiers partagés en BitTorrent \
+sans passer par un site unique. Les fiches (titre, magnet, signature) \
+vivent sur les ordinateurs. BitTorrent s'occupe du reste.
+"""
+depends = "$auto, clamav"
+assets = [
+    ["target/release/essaim", "usr/bin/", "755"],
+    ["../../packaging/essaim.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/essaim.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["../../packaging/essaim.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
+]
+
+[dependencies]
+essaim-core.workspace = true
+anyhow.workspace = true
+axum = { version = "0.8", features = ["json", "macros"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4", features = ["derive"] }
+directories = "6"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+hex.workspace = true
+librqbit = { version = "8.1.1", default-features = false, features = ["rust-tls"] }
+open = "5"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

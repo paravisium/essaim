@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = ["crates/essaim-core", "crates/essaim"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Essaim"]
+repository = "https://github.com/essaim/essaim"
+rust-version = "1.80"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[workspace.dependencies]
+essaim-core = { path = "crates/essaim-core" }
+anyhow = "1"
+base64 = "0.22"
+blake3 = "1"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+hex = "0.4"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+unicode-normalization = "0.1"
+strsim = "0.11"

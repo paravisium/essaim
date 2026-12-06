@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Essaim — questions</title>
+  <meta name="description" content="Identité, catalogues, import de fichier, téléchargement et partage.">
+  <link rel="icon" href="/logo.png" type="image/png">
+  <style>
+    :root {
+      --papier: #f3ead8;
+      --encre: #1c1610;
+      --encre-douce: #5c5146;
+      --miel: #c4922a;
+      --ligne: rgba(28, 22, 16, 0.12);
+      --carte: rgba(255, 250, 240, 0.86);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--encre);
+      font-family: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+      background:
+        radial-gradient(circle at 8% -8%, rgba(196, 146, 42, 0.18), transparent 40%),
+        var(--papier);
+    }
+    a { color: inherit; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.1rem 7vw;
+      flex-wrap: wrap;
+    }
+    .marque {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+    .marque img { width: 42px; height: 42px; border-radius: 10px; }
+    nav { display: flex; gap: 1.1rem; color: var(--encre-douce); }
+    nav a { text-decoration: none; }
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      border-radius: 999px;
+      padding: 0.7rem 1.2rem;
+      border: 1px solid var(--encre);
+      background: var(--encre);
+      color: var(--papier);
+    }
+    .hero { padding: 2.2rem 7vw 0.4rem; max-width: 42rem; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; margin: 0 0 0.7rem; }
+    .lead { font-size: 1.15rem; line-height: 1.5; color: var(--encre-douce); margin: 0 0 1rem; }
+    .sommaire {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1rem;
+      padding: 0.4rem 7vw 1.4rem;
+      max-width: 50rem;
+      color: var(--encre-douce);
+      font-size: 0.95rem;
+    }
+    .sommaire a { text-decoration: none; border-bottom: 1px solid var(--ligne); }
+    section { padding: 0.4rem 7vw 1.8rem; max-width: 44rem; }
+    h2 { font-size: 1.35rem; margin: 0 0 0.7rem; }
+    p, ol, ul { line-height: 1.55; }
+    ol, ul { padding-left: 1.15rem; }
+    li { margin: 0.4rem 0; }
+    .cle {
+      font-family: ui-monospace, monospace;
+      font-size: 0.85rem;
+      word-break: break-all;
+      background: var(--carte);
+      border: 1px solid var(--ligne);
+      border-radius: 12px;
+      padding: 0.7rem 0.9rem;
+    }
+    footer {
+      padding: 2rem 7vw 3rem;
+      color: var(--encre-douce);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="marque" href="/">
+      <img src="/logo.png" alt="">
+      Essaim
+    </a>
+    <nav>
+      <a href="/">Le concept</a>
+      <a href="/catalogue">Le catalogue</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>Questions, dans l’ordre.</h1>
+    <p class="lead">
+      Essaim, c’est un catalogue sur votre ordinateur. Les fiches (titre, magnet, signature)
+      se recopient de PC à PC. Les gros fichiers, eux, passent par BitTorrent, dans Essaim.
+    </p>
+  </div>
+  <p class="sommaire">
+    <a href="#identite">Identité</a>
+    <a href="#catalogues">Catalogues</a>
+    <a href="#reseau">Le réseau</a>
+    <a href="#importer">Passer un catalogue</a>
+    <a href="#fichiers">Télécharger</a>
+    <a href="#publier">Publier</a>
+    <a href="#confiance">Confiance</a>
+  </p>
+
+  <section id="identite">
+    <h2>Votre identité, c’est quoi ?</h2>
+    <p>
+      Au premier lancement, Essaim crée une clé sur <em>cet</em> ordinateur.
+      Pas de compte, pas de mot de passe, pas d’inscription quelque part.
+      C’est juste une signature : « ces fiches viennent de cette clé ».
+    </p>
+    <p>
+      Dans Communautés, la ligne
+      <span class="cle">essaim://canal/…</span>
+      c’est cette clé, écrite en lien. Vous pouvez la montrer, la coller, la donner.
+      Elle désigne votre canal (le groupe que vous signez), pas un site web.
+    </p>
+    <p>
+      Si vous réinstallez sans garder le dossier de données Essaim, c’est une
+      <em>nouvelle</em> identité. L’ancienne clé ne revient pas toute seule.
+    </p>
+  </section>
+
+  <section id="catalogues">
+    <h2>Un catalogue, ce n’est pas le fichier.</h2>
+    <p>
+      Une fiche, c’est petit : un titre, quelques infos, un magnet, une signature.
+      Ça tient dans un texte. Ça, c’est le catalogue. Ça vit chez vous, en local.
+    </p>
+    <p>
+      Le film, l’ISO, l’archive, c’est autre chose : ça se télécharge dans l’onglet
+      <strong>Fichiers</strong>, et ça se partage tant qu’Essaim tourne.
+    </p>
+    <p>
+      Chercher dans Essaim, c’est chercher dans les fiches que vous avez déjà.
+      Si un groupe n’est pas chez vous, ses titres n’apparaissent pas.
+      Les catalogues se recopient tout seuls entre Essaim allumés
+      (<a href="#reseau">le réseau</a>), ou à la main avec un fichier
+      (<a href="#importer">exporter / importer</a>).
+    </p>
+  </section>
+
+  <section id="reseau">
+    <h2>Les Essaim se trouvent tout seuls ?</h2>
+    <p>
+      Oui. Tant qu’Essaim est ouvert, il s’annonce sur le même DHT que BitTorrent.
+      Les autres Essaim le voient, recopient ses catalogues (les petites fiches signées),
+      et lui recopient les leurs. Pas d’adresse à coller, pas de site au milieu.
+      C’est un réseau à côté : les ordis se parlent.
+    </p>
+    <p>
+      Un VPN, très souvent, n’ouvre pas de port. Ce n’est pas grave : Essaim
+      n’attend pas qu’on vienne chez vous. Il va vers les autres, comme BitTorrent
+      (connexion sortante). Vos catalogues partent avec ; les leurs reviennent.
+      Pas besoin d’ouvrir un port sur le VPN.
+    </p>
+    <p>
+      Derrière une box ou un VPN, ceux qui sont joignables servent de relais
+      naturel : vous leur donnez vos fiches, d’autres les reprennent là.
+      Les gros fichiers passent déjà par BitTorrent de la même façon.
+    </p>
+    <p>
+      L’écran (chercher, publier) reste sur votre machine, en local.
+      Le réseau ne copie que les catalogues.
+    </p>
+  </section>
+
+  <section id="importer">
+    <h2>Comment on se passe un catalogue ?</h2>
+    <p>
+      Avec un fichier, si vous voulez le faire à la main (USB, mail), ou si
+      l’autre n’a pas Essaim allumé. Quelqu’un clique <strong>Exporter</strong> sur un canal :
+      ça sort un <code>.essaim.jsonl</code> — un texte, des fiches signées.
+      Il vous le donne comme n’importe quel fichier : clé USB, mail, messagerie,
+      le coller tel quel.
+    </p>
+    <p>
+      Chez vous, Communautés → choisir le fichier ou coller le texte →
+      <strong>Importer</strong>. Les fiches se mélangent aux vôtres.
+      Ensuite le catalogue est local. Plus besoin de l’autre personne.
+    </p>
+    <p>
+      Les gros fichiers (films, ISO…) ne sont pas dans ce texte. Eux, c’est
+      l’onglet Fichiers, via le magnet, une fois la fiche chez vous.
+    </p>
+  </section>
+
+  <section id="fichiers">
+    <h2>Télécharger, partager, dossier.</h2>
+    <p>
+      Dans le catalogue, <strong>Télécharger</strong> lance le magnet <em>dans Essaim</em>.
+      L’onglet Fichiers montre où ça atterrit, la progression, ce qui est déjà envoyé.
+    </p>
+    <p>
+      Tant qu’Essaim est ouvert (fenêtre ou terminal), le partage continue.
+      Vous pouvez quand même : pause, reprendre, arrêter le partage (les fichiers
+      restent), supprimer les fichiers, ouvrir le dossier.
+    </p>
+    <p>
+      Les profils (léger, équilibré, solidaire) plafonnent seulement le débit.
+    </p>
+  </section>
+
+  <section id="publier">
+    <h2>Publier, ça signe une fiche.</h2>
+    <p>
+      Vous donnez un titre, un magnet, éventuellement une description.
+      Essaim signe avec votre clé et l’ajoute à votre canal. Le gros fichier,
+      il faut déjà qu’il existe en BitTorrent (le magnet).
+    </p>
+    <p>
+      Pour que d’autres voient votre fiche, vous exportez le canal et vous
+      leur passez le fichier. Ils importent. Ils ne « s’abonnent » pas
+      à un serveur central : ils se recopient chez eux.
+    </p>
+  </section>
+
+  <section id="confiance">
+    <h2>Faire confiance, masquer.</h2>
+    <p>
+      <strong>Faire confiance</strong>, c’est local : vous marquez un groupe
+      comme fiable <em>pour vous</em>. Ça n’oblige personne d’autre.
+    </p>
+    <p>
+      <strong>Masquer</strong> cache ses fiches dans votre recherche.
+      Les données restent sur le disque ; vous pouvez réafficher plus tard.
+    </p>
+    <p>
+      Au premier démarrage, trois canaux d’exemple sont déjà là (logiciels,
+      œuvres, archives). Ce sont des illustrations signées, pour que la barre
+      de recherche ne soit pas vide.
+    </p>
+  </section>
+
+  <footer>
+    <a class="btn" href="/catalogue">Retour au catalogue</a>
+  </footer>
+</body>
+</html>

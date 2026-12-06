@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Essaim
+Comment=Catalogue BitTorrent sur votre ordinateur
+Exec=essaim servir
+Icon=essaim
+Terminal=false
+Categories=Network;FileTransfer;
+StartupNotify=false
+Keywords=torrent;catalogue;p2p;bittorrent;

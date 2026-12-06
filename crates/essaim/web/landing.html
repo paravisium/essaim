@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Essaim</title>
+  <meta name="description" content="Essaim est un catalogue pair-à-pair : des groupes publient des fiches, vous cherchez sur votre ordinateur, BitTorrent télécharge.">
+  <link rel="icon" href="/logo.png" type="image/png">
+  <style>
+    :root {
+      --papier: #f3ead8;
+      --encre: #1c1610;
+      --encre-douce: #5c5146;
+      --miel: #c4922a;
+      --ligne: rgba(28, 22, 16, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--encre);
+      font-family: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+      background:
+        radial-gradient(circle at 8% -8%, rgba(196, 146, 42, 0.18), transparent 40%),
+        var(--papier);
+    }
+    a { color: inherit; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.1rem 7vw;
+      flex-wrap: wrap;
+    }
+    .marque {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+    .marque img { width: 42px; height: 42px; border-radius: 10px; }
+    nav { display: flex; gap: 1.1rem; color: var(--encre-douce); }
+    nav a { text-decoration: none; }
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      border-radius: 999px;
+      padding: 0.7rem 1.2rem;
+      border: 1px solid var(--encre);
+      background: var(--encre);
+      color: var(--papier);
+    }
+    .hero {
+      padding: 2.8rem 7vw 2rem;
+      max-width: 40rem;
+    }
+    .hero img.logo {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      margin-bottom: 1.1rem;
+      box-shadow: 0 8px 24px rgba(28, 22, 16, 0.12);
+    }
+    h1 { font-size: clamp(2rem, 4.5vw, 2.8rem); line-height: 1.15; margin: 0 0 0.9rem; }
+    .lead { font-size: 1.2rem; line-height: 1.5; color: var(--encre-douce); margin: 0 0 1.5rem; }
+    section { padding: 1.6rem 7vw 2.2rem; }
+    h2 { font-size: 1.45rem; margin: 0 0 0.8rem; }
+    p, ol { line-height: 1.55; max-width: 38rem; }
+    ol { padding-left: 1.15rem; }
+    ol li { margin: 0.55rem 0; }
+    footer {
+      padding: 2rem 7vw 3rem;
+      color: var(--encre-douce);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="marque" href="/">
+      <img src="/logo.png" alt="">
+      Essaim
+    </a>
+    <nav>
+      <a href="#marche">Comment ça marche</a>
+      <a href="/faq">Questions</a>
+      <a href="/catalogue">Le catalogue</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <img class="logo" src="/logo.png" alt="Essaim d’abeilles">
+    <h1>Essaim, c’est un catalogue qui circule de PC à PC.</h1>
+    <p class="lead">
+      Des groupes publient des fiches (un titre, un magnet, une signature).
+      Ceux qui les suivent se les recopient. Chez vous, ça devient un catalogue
+      où on cherche. Essaim télécharge et continue de partager tant qu’il tourne.
+    </p>
+    <a class="btn" href="/catalogue">Voir le catalogue</a>
+  </div>
+
+  <section id="marche">
+    <h2>Comment ça marche</h2>
+    <ol>
+      <li>Un groupe a une clé. C’est avec ça qu’il signe ses publications.</li>
+      <li>Il ajoute une fiche : nom du contenu, quelques infos, le magnet.</li>
+      <li>Vous suivez ce groupe. Les catalogues circulent entre Essaim allumés, ou par un fichier exporté.</li>
+      <li>Vous tapez un titre. Essaim cherche dans ce que vous avez déjà en local.</li>
+      <li>Vous cliquez, Essaim télécharge et continue de partager tant qu’il tourne.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Les abonnements</h2>
+    <p>
+      Chacun choisit les groupes qu’il suit. Les catalogues arrivent tout seuls
+      des autres Essaim allumés, ou par un fichier. Une seule barre de recherche.
+    </p>
+  </section>
+
+  <section>
+    <h2>Le partage</h2>
+    <p>
+      Tant qu’Essaim est lancé — fenêtre ou terminal — il envoie.
+      Les profils plafonnent seulement le débit. Fermer Essaim arrête le partage.
+    </p>
+  </section>
+
+  <footer>
+    Essaim, logiciel libre.
+  </footer>
+</body>
+</html>

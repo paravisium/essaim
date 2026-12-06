@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Essaim — catalogue pair-à-pair</title>
+  <link rel="icon" href="/logo.png" type="image/png">
+  <style>
+    :root {
+      --papier: #f3ead8;
+      --papier-2: #efe4cc;
+      --encre: #1c1610;
+      --encre-douce: #5c5146;
+      --miel: #c4922a;
+      --miel-fonce: #8a6418;
+      --terre: #6b3f2a;
+      --carte: rgba(255, 250, 240, 0.86);
+      --ligne: rgba(28, 22, 16, 0.12);
+      --ok: #2f5d3a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Palatino Linotype", Palatino, "Iowan Old Style", "URW Palladio L", Georgia, serif;
+      color: var(--encre);
+      background:
+        radial-gradient(circle at 12% -10%, rgba(196, 146, 42, 0.18), transparent 42%),
+        radial-gradient(circle at 110% 8%, rgba(107, 63, 42, 0.12), transparent 36%),
+        var(--papier);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.07;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='98'><path d='M28 2l24 14v28L28 58 4 44V16z' fill='none' stroke='%231c1610' stroke-width='1'/></svg>");
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: 1.4rem 6vw 0.4rem;
+      flex-wrap: wrap;
+    }
+    .marque {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: inherit;
+      font-size: 1.55rem;
+      font-weight: 700;
+    }
+    .marque img { width: 36px; height: 36px; border-radius: 8px; }
+    nav { display: flex; gap: 0.4rem; }
+    nav button, .btn {
+      font: inherit;
+      border: 1px solid var(--ligne);
+      background: transparent;
+      color: var(--encre);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    nav button.actif, .btn.principal {
+      background: var(--encre);
+      color: var(--papier);
+      border-color: var(--encre);
+    }
+    .btn.miel {
+      background: var(--miel);
+      border-color: var(--miel-fonce);
+      color: var(--encre);
+    }
+    main { padding: 1.5rem 6vw 5rem; position: relative; }
+    .recherche {
+      display: flex;
+      gap: 0.6rem;
+      margin: 1.2rem 0 1rem;
+    }
+    .recherche input, form input, form textarea, form select {
+      font: inherit;
+      width: 100%;
+      border: 1px solid var(--ligne);
+      background: var(--carte);
+      padding: 0.85rem 1rem;
+      border-radius: 14px;
+      color: var(--encre);
+    }
+    .recherche input { font-size: 1.15rem; }
+    .filtres { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.4rem; }
+    .filtres button {
+      font: inherit;
+      font-size: 0.92rem;
+      border: 1px solid var(--ligne);
+      background: transparent;
+      border-radius: 999px;
+      padding: 0.3rem 0.75rem;
+      cursor: pointer;
+    }
+    .filtres button.actif { background: #ead9a8; border-color: #c9b27a; }
+    .grille { display: grid; gap: 0.9rem; }
+    article {
+      background: var(--carte);
+      border: 1px solid var(--ligne);
+      border-radius: 18px;
+      padding: 1.05rem 1.15rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.7rem 1rem;
+    }
+    article h2 {
+      margin: 0 0 0.2rem;
+      font-size: 1.25rem;
+    }
+    .meta, .soustitre { color: var(--encre-douce); font-size: 0.95rem; }
+    .soustitre a, .carte a { color: var(--miel-fonce); }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
+    .badges span {
+      border: 1px solid var(--ligne);
+      border-radius: 999px;
+      padding: 0.12rem 0.55rem;
+      font-size: 0.8rem;
+    }
+    .actions { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-end; }
+    .canal .actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+    .vide {
+      padding: 2.5rem 1rem;
+      text-align: center;
+      color: var(--encre-douce);
+    }
+    form.carte, div.carte {
+      background: var(--carte);
+      border: 1px solid var(--ligne);
+      border-radius: 18px;
+      padding: 1.2rem;
+      display: grid;
+      gap: 0.7rem;
+      max-width: 42rem;
+    }
+    label { font-size: 0.92rem; color: var(--encre-douce); }
+    .pied {
+      margin-top: 2.5rem;
+      color: var(--encre-douce);
+      font-size: 0.92rem;
+      max-width: 42rem;
+    }
+    .canal {
+      background: var(--carte);
+      border: 1px solid var(--ligne);
+      border-radius: 16px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 0.7rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+    }
+    .cle { font-family: ui-monospace, monospace; font-size: 0.78rem; word-break: break-all; }
+    textarea { min-height: 8rem; resize: vertical; }
+    .ok { color: var(--ok); }
+    .err { color: var(--terre); }
+    .scan-box {
+      margin-top: 0.55rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 12px;
+      border: 1px solid var(--ligne);
+      background: rgba(255, 250, 240, 0.65);
+      font-size: 0.88rem;
+    }
+    .scan-sain { border-color: var(--ok); }
+    .scan-infecte { border-color: #9e2a2b; background: rgba(158, 42, 43, 0.08); color: #7a1c1d; }
+    .scan-alerte { border-color: var(--miel-fonce); background: rgba(196, 146, 42, 0.12); }
+    .sha-liste { margin: 0.45rem 0 0; padding-left: 1rem; font-size: 0.82rem; }
+    .sha-liste li { margin: 0.25rem 0; word-break: break-all; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .rare { border-color: #c4922a; }
+    .bandeau-rare {
+      display: inline-block;
+      margin-top: 0.4rem;
+      background: #ead9a8;
+      border-radius: 999px;
+      padding: 0.15rem 0.65rem;
+      font-size: 0.82rem;
+    }
+    .jauges { display: grid; gap: 0.7rem; max-width: 42rem; margin: 1rem 0; }
+    .jauge { background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px; padding: 0.8rem 1rem; }
+    .jauge b { display: block; margin-bottom: 0.35rem; }
+    .barre { height: 8px; background: var(--ligne); border-radius: 99px; overflow: hidden; }
+    .barre span { display: block; height: 100%; background: var(--miel-fonce); }
+    .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; max-width: 42rem; }
+    .chiffres div { background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px; padding: 0.8rem; }
+    .chiffres strong { display: block; font-size: 1.3rem; }
+    .bandeau-seed {
+      margin: 0 6vw 0;
+      padding: 0.55rem 1rem;
+      background: var(--carte);
+      border: 1px solid var(--ligne);
+      border-radius: 999px;
+      color: var(--encre-douce);
+      font-size: 0.92rem;
+      cursor: pointer;
+      width: calc(100% - 12vw);
+      text-align: left;
+    }
+    .chemin {
+      font-family: ui-monospace, monospace;
+      font-size: 0.82rem;
+      word-break: break-all;
+      color: var(--encre-douce);
+    }
+    .fichier .actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+    .choix { display: grid; gap: 0.5rem; }
+    .choix button { text-align: left; padding: 0.8rem 1rem; border-radius: 14px; }
+    .voile {
+      position: fixed; inset: 0; background: rgba(28,22,16,0.45);
+      display: none; place-items: center; z-index: 20; padding: 1.5rem;
+    }
+    .voile:not([hidden]) { display: grid; }
+    .voile .carte { max-width: 32rem; width: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="marque" href="/">
+      <img src="/logo.png" alt="">
+      Essaim
+    </a>
+    <nav>
+      <a href="/" style="align-self:center;text-decoration:none;color:var(--encre-douce);font-size:.92rem">Le concept</a>
+      <a href="/faq" style="align-self:center;text-decoration:none;color:var(--encre-douce);font-size:.92rem">Questions</a>
+      <button data-page="catalogue" class="actif">Catalogue</button>
+      <button data-page="telechargements">Fichiers</button>
+      <button data-page="publier">Publier</button>
+      <button data-page="communautes">Communautés</button>
+      <button data-page="contribution">Contribution</button>
+    </nav>
+  </header>
+  <button type="button" class="bandeau-seed" id="bandeau-seed">Tant qu’Essaim est ouvert, le partage continue.</button>
+  <main>
+    <section id="page-catalogue">
+      <form class="recherche" id="form-recherche">
+        <input id="q" type="search" placeholder="Rechercher un titre, un logiciel, une archive…" autocomplete="off" autofocus>
+        <button class="btn principal" type="submit">Chercher</button>
+      </form>
+      <div class="filtres" id="filtres"></div>
+      <div class="grille" id="resultats"></div>
+    </section>
+    <section id="page-telechargements" hidden>
+      <h1>Fichiers</h1>
+      <p class="soustitre">Téléchargement, analyse ClamAV obligatoire + SHA-256 et partage. Un dossier ne s’ouvre qu’après validation ClamAV.</p>
+      <div id="etat-antivirus" class="scan-box" style="max-width:42rem;margin-bottom:0.8rem"></div>
+      <p class="chemin" id="dossier-telechargements"></p>
+      <p style="margin:.6rem 0 1.2rem">
+        <button type="button" class="btn" id="ouvrir-dossier-racine">Ouvrir le dossier</button>
+      </p>
+      <div class="grille" id="liste-torrents"></div>
+    </section>
+    <section id="page-publier" hidden>
+      <h1>Publier une fiche</h1>
+      <p class="soustitre">Le fichier part avec BitTorrent. Ici on ne signe que la fiche (titre, magnet, etc.).</p>
+      <form class="carte" id="form-publier">
+        <label>Titre</label>
+        <input name="title" required placeholder="Nom du contenu">
+        <label>Magnet</label>
+        <input name="magnet" required placeholder="magnet:?xt=urn:btih:…">
+        <label>Description</label>
+        <textarea name="description" placeholder="Quelques lignes en français"></textarea>
+        <label>Catégories</label>
+        <input name="categories" placeholder="vous les nommez — séparées par des virgules">
+        <label>Qualité</label>
+        <input name="quality" placeholder="si ça a un sens pour vous">
+        <button class="btn miel" type="submit">Publier</button>
+        <p id="pub-msg"></p>
+      </form>
+    </section>
+    <section id="page-communautes" hidden>
+      <h1>Communautés</h1>
+      <p class="soustitre">Les catalogues se recopient entre Essaim allumés. Vous pouvez aussi importer un fichier, à la main.</p>
+      <div class="carte" id="carte-moi" style="margin-bottom:1.2rem;max-width:42rem"></div>
+      <div id="liste-canaux"></div>
+      <form class="carte" id="form-import" style="margin-top:1.2rem">
+        <label>Importer un fichier catalogue</label>
+        <p class="soustitre">Un <code>.essaim.jsonl</code> exporté par quelqu’un (bouton Exporter sur un canal). Les fiches se mélangent aux vôtres. <a href="/faq#importer">Comment ça marche</a></p>
+        <input type="file" id="fichier-catalogue" accept=".jsonl,.essaim,.txt,text/plain">
+        <label>…ou coller le texte</label>
+        <textarea name="texte" placeholder='{"essaim":1,"type":"catalogue",…}'></textarea>
+        <button class="btn miel" type="submit">Importer</button>
+        <p id="import-msg"></p>
+      </form>
+    </section>
+    <section id="page-contribution" hidden>
+      <h1>Contribution</h1>
+      <p class="soustitre">Tant qu’Essaim tourne, il envoie. Les profils plafonnent le débit, ils n’arrêtent pas le partage.</p>
+      <p id="qualite-contrib" class="meta"></p>
+      <div class="jauges" id="jauges"></div>
+      <div class="chiffres" id="chiffres"></div>
+      <p id="badges" class="badges" style="margin:1rem 0"></p>
+      <form class="carte" id="form-contribution" style="margin-top:1.2rem">
+        <label>Profil de partage</label>
+        <select name="profil">
+          <option value="leger">Léger — 100 Ko/s</option>
+          <option value="equilibre">Équilibré — 1 Mo/s</option>
+          <option value="solidaire">Solidaire — 5 Mo/s</option>
+          <option value="personnalise">Personnalisé</option>
+        </select>
+        <label>Débit personnalisé (octets/s)</label>
+        <input name="max_octets_s" type="number" min="32000" value="1000000">
+        <label><input type="checkbox" name="jamais_mobile" checked> Jamais sur une connexion mobile</label>
+        <label><input type="checkbox" name="gardien"> Mode Gardien — conserver automatiquement les contenus rares</label>
+        <label>Espace Gardien (octets)</label>
+        <input name="gardien_disque" type="number" value="107374182400">
+        <button class="btn miel" type="submit">Enregistrer</button>
+        <p id="contrib-msg"></p>
+      </form>
+      <h2>Contenus francophones menacés</h2>
+      <div id="liste-rares"></div>
+    </section>
+    <p class="pied">
+      Ce catalogue est sur votre machine. Les exemples fournis sont des contenus libres.
+      Chaque groupe assume ce qu’il publie.
+    </p>
+  </main>
+  <div class="voile" id="onboarding" hidden>
+    <div class="carte">
+      <strong>Combien de débit tu laisses ?</strong>
+      <p class="soustitre">Tant qu’Essaim est ouvert, le partage continue. Tu choisis seulement le plafond. Rien n’est vendu, rien ne tourne en cachette.</p>
+      <div class="choix">
+        <button type="button" class="btn" data-profil="leger">Léger — 100 Ko/s maximum</button>
+        <button type="button" class="btn miel" data-profil="equilibre">Équilibré — 1 Mo/s maximum</button>
+        <button type="button" class="btn" data-profil="solidaire">Solidaire — 5 Mo/s maximum</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const pages = ["catalogue", "telechargements", "publier", "communautes", "contribution"];
+    let categorie = "tous";
+
+    function montrer(page) {
+      pages.forEach((p) => {
+        $("page-" + p).hidden = p !== page;
+      });
+      document.querySelectorAll("nav button").forEach((b) => {
+        b.classList.toggle("actif", b.dataset.page === page);
+      });
+      if (page === "communautes") chargerCanaux();
+      if (page === "catalogue") chercher();
+      if (page === "contribution") chargerContribution();
+      if (page === "telechargements") chargerTelechargements();
+    }
+
+    document.querySelectorAll("[data-page]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        montrer(el.dataset.page);
+      });
+    });
+
+    $("filtres").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      categorie = b.dataset.cat;
+      [...$("filtres").children].forEach((x) => x.classList.toggle("actif", x === b));
+      chercher();
+    });
+
+    async function chargerFiltres() {
+      const data = await fetch("/api/categories").then((r) => r.json());
+      const cats = data.categories || [];
+      const actuel = categorie;
+      $("filtres").innerHTML = [["tous", "Tous"], ...cats.map((c) => [c, c])]
+        .map(([id, label]) =>
+          `<button type="button" data-cat="${escapeHtml(id)}" class="${id.toLowerCase() === actuel.toLowerCase() ? "actif" : ""}">${escapeHtml(label)}</button>`
+        )
+        .join("");
+    }
+
+    $("form-recherche").addEventListener("submit", (e) => {
+      e.preventDefault();
+      chercher();
+    });
+
+    function taille(n) {
+      if (!n) return "";
+      if (n >= 1e9) return (n / 1e9).toFixed(1) + " Go";
+      return Math.round(n / 1e6) + " Mo";
+    }
+
+    function badges(p) {
+      const bits = [];
+      if (p.quality) bits.push(p.quality);
+      (p.audio || []).forEach((a) => bits.push(a));
+      if ((p.subtitles || []).some((s) => s.startsWith("fr"))) bits.push("ST FR");
+      if (p.size) bits.push(taille(p.size));
+      return bits.map((b) => `<span>${escapeHtml(b)}</span>`).join("");
+    }
+
+    async function chercher() {
+      const q = $("q").value;
+      const url = `/api/recherche?q=${encodeURIComponent(q)}&categorie=${encodeURIComponent(categorie)}`;
+      const r = await fetch(url);
+      const data = await r.json();
+      const liste = data.resultats || [];
+      if (!liste.length) {
+        $("resultats").innerHTML = `<div class="vide">Aucun résultat. Essayez « amelie poulin », « debian » ou « blender ».</div>`;
+        return;
+      }
+      $("resultats").innerHTML = liste.map((p) => `
+        <article class="${p.rare ? "rare" : ""}">
+          <div>
+            <h2>${escapeHtml(p.title)}</h2>
+            <div class="meta">${escapeHtml(p.channel_name)}${p.trusted ? " · confiance locale" : ""}</div>
+            <div class="soustitre">${escapeHtml(p.description || "")}</div>
+            ${p.rare ? `<div class="bandeau-rare">Plus que ${p.sources} source(s). Le garder compte ×${p.rarete}.</div>` : ""}
+            <div class="badges">${badges(p)}${p.gardien ? "<span>Gardien</span>" : ""}</div>
+          </div>
+          <div class="actions">
+            ${typeof p.magnet === "string" && p.magnet.toLowerCase().startsWith("magnet:?")
+              ? `<button class="btn miel" data-open="${escapeHtml(p.id)}">Télécharger</button>`
+              : ""}
+            ${p.rare && !p.gardien ? `<button class="btn" data-garder="${escapeHtml(p.id)}">Conserver</button>` : ""}
+          </div>
+        </article>
+      `).join("");
+      $("resultats").querySelectorAll("[data-open]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const res = await fetch("/api/ouvrir/" + encodeURIComponent(b.dataset.open), { method: "POST" });
+          const j = await res.json();
+          if (res.ok) {
+            b.textContent = j.seed ? "En cours dans Essaim" : "Ajouté";
+            b.disabled = true;
+            montrer("telechargements");
+          }
+        });
+      });
+      $("resultats").querySelectorAll("[data-garder]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch("/api/contribution/gardien/" + encodeURIComponent(b.dataset.garder), { method: "POST" });
+          chercher();
+        });
+      });
+    }
+
+    $("form-publier").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const corps = {
+        title: f.title.value,
+        magnet: f.magnet.value,
+        description: f.description.value,
+        categories: f.categories.value.split(/[,;/]/).map((s) => s.trim()).filter(Boolean),
+        quality: f.quality.value || null
+      };
+      const r = await fetch("/api/publier", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corps)
+      });
+      const j = await r.json();
+      $("pub-msg").className = r.ok ? "ok" : "err";
+      $("pub-msg").textContent = r.ok
+        ? "Fiche signée et ajoutée à votre catalogue local."
+        : (j.erreur || "Publication impossible");
+      if (r.ok) {
+        f.reset();
+        chargerFiltres();
+      }
+    });
+
+    async function chargerCanaux() {
+      const etat = await fetch("/api/etat").then((r) => r.json());
+      if (etat.moi) {
+        $("carte-moi").innerHTML = `
+          <strong>Votre identité</strong>
+          <div class="soustitre">Clé créée sur cet ordinateur, pas un compte. Vous pouvez la montrer : c’est votre canal. <a href="/faq#identite">C’est quoi ?</a></div>
+          <div class="cle">${escapeHtml(etat.moi.lien)}</div>
+        `;
+      }
+      const r = await fetch("/api/canaux");
+      const data = await r.json();
+      $("liste-canaux").innerHTML = (data.canaux || []).map((c) => `
+        <div class="canal">
+          <div>
+            <strong>${escapeHtml(c.name)}</strong>
+            <div class="soustitre">${escapeHtml(c.description || "")}</div>
+            <div class="cle">essaim://canal/${escapeHtml(c.id)}</div>
+            <div class="meta">${c.publications} fiche(s)${c.owned ? " · votre canal" : ""}${c.trusted ? " · confiance" : ""}${c.blocked ? " · masqué" : ""}</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="/api/canaux/${encodeURIComponent(c.id)}/export">Exporter</a>
+            <button class="btn" data-conf="${escapeHtml(c.id)}" data-val="${c.trusted ? "0" : "1"}">${c.trusted ? "Retirer la confiance" : "Faire confiance"}</button>
+            <button class="btn" data-bloc="${escapeHtml(c.id)}" data-val="${c.blocked ? "0" : "1"}">${c.blocked ? "Afficher" : "Masquer"}</button>
+          </div>
+        </div>
+      `).join("");
+      $("liste-canaux").querySelectorAll("[data-conf]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch("/api/canaux/" + encodeURIComponent(b.dataset.conf) + "/confiance", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ valeur: b.dataset.val === "1" })
+          });
+          chargerCanaux();
+        });
+      });
+      $("liste-canaux").querySelectorAll("[data-bloc]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch("/api/canaux/" + encodeURIComponent(b.dataset.bloc) + "/blocage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ valeur: b.dataset.val === "1" })
+          });
+          chargerCanaux();
+        });
+      });
+    }
+
+    $("form-import").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      let texte = e.target.texte.value;
+      const fichier = $("fichier-catalogue").files[0];
+      if (fichier) texte = await fichier.text();
+      const r = await fetch("/api/importer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texte })
+      });
+      const j = await r.json();
+      $("import-msg").className = r.ok ? "ok" : "err";
+      $("import-msg").textContent = r.ok ? "Catalogue fusionné : " + j.canal : (j.erreur || "Import impossible");
+      if (r.ok) chargerCanaux();
+    });
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    let derniersReglages = null;
+
+    async function chargerContribution() {
+      const b = await fetch("/api/contribution").then((r) => r.json());
+      derniersReglages = b.reglages || null;
+      $("qualite-contrib").textContent = b.qualite + " · " + b.priorite_libelle;
+      const max = Math.max(b.partage, b.presence, b.conservation, 1);
+      $("jauges").innerHTML = [
+        ["Partage", b.partage, "volume réellement envoyé"],
+        ["Présence", b.presence, "durée de disponibilité du nœud"],
+        ["Conservation", b.conservation, "valeur des contenus rares maintenus"]
+      ].map(([n, v, s]) => `
+        <div class="jauge"><b>${n}</b><div class="soustitre">${s}</div>
+        <div class="barre"><span style="width:${Math.min(100, (v / max) * 100)}%"></span></div></div>
+      `).join("");
+      $("chiffres").innerHTML = `
+        <div><strong>${b.contenus_sauves}</strong>contenus sauvés</div>
+        <div><strong>${b.utilisateurs_aides}</strong>utilisateurs aidés</div>
+        <div><strong>${Math.round(b.disponibilite_pct)} %</strong>disponibilité</div>
+        <div><strong>${b.collections}</strong>collections maintenues</div>
+      `;
+      $("badges").innerHTML = (b.badges || []).map((x) => `<span>${escapeHtml(x)}</span>`).join("");
+      const f = $("form-contribution");
+      f.profil.value = (b.reglages.profil === "aucun" ? "leger" : b.reglages.profil) || "equilibre";
+      f.max_octets_s.value = b.reglages.max_octets_s;
+      f.jamais_mobile.checked = b.reglages.jamais_mobile;
+      f.gardien.checked = b.reglages.gardien;
+      f.gardien_disque.value = b.reglages.gardien_disque;
+      $("liste-rares").innerHTML = (b.rares || []).map((p) => `
+        <div class="canal">
+          <div>
+            <strong>${escapeHtml(p.title)}</strong>
+            <div class="soustitre">${p.sources} source(s) · ×${p.rarete} points</div>
+          </div>
+          <button class="btn" data-garder="${escapeHtml(p.id)}">${p.gardien ? "Déjà conservé" : "Conserver"}</button>
+        </div>
+      `).join("");
+      $("liste-rares").querySelectorAll("[data-garder]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await fetch("/api/contribution/gardien/" + encodeURIComponent(btn.dataset.garder), { method: "POST" });
+          chargerContribution();
+        });
+      });
+    }
+
+    $("form-contribution").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const corps = {
+        profil: f.profil.value,
+        max_octets_s: Number(f.max_octets_s.value),
+        jamais_mobile: f.jamais_mobile.checked,
+        gardien: f.gardien.checked,
+        gardien_disque: Number(f.gardien_disque.value),
+        gardien_octets_s: (derniersReglages && derniersReglages.gardien_octets_s) || 2000000,
+        gardien_categories: (derniersReglages && derniersReglages.gardien_categories) || []
+      };
+      const r = await fetch("/api/contribution/reglages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corps)
+      });
+      $("contrib-msg").className = r.ok ? "ok" : "err";
+      $("contrib-msg").textContent = r.ok ? "C’est noté." : "Ça n’a pas marché.";
+      if (r.ok) chargerContribution();
+    });
+
+    function tailleOctets(n) {
+      if (!n) return "0 o";
+      if (n >= 1e9) return (n / 1e9).toFixed(1) + " Go";
+      if (n >= 1e6) return Math.round(n / 1e6) + " Mo";
+      if (n >= 1e3) return Math.round(n / 1e3) + " Ko";
+      return n + " o";
+    }
+
+    function libelleEtat(t) {
+      if (t.erreur) return t.erreur;
+      if (t.pause) return "en pause";
+      if (t.etat === "initializing") return "recherche des sources";
+      if (t.fini) return "en partage";
+      if (t.etat === "live") return "téléchargement";
+      return t.etat || "en cours";
+    }
+
+    function debit(mibs) {
+      if (!mibs) return "";
+      const ko = mibs * 1024;
+      if (ko >= 1024) return (ko / 1024).toFixed(1) + " Mo/s";
+      return Math.round(ko) + " Ko/s";
+    }
+
+    async function actionTorrent(id, action) {
+      const r = await fetch("/api/torrents/" + encodeURIComponent(id) + "/" + action, { method: "POST" });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        alert(j.erreur || "Action impossible");
+      }
+      await chargerTelechargements();
+    }
+
+    function renduScan(x) {
+      const s = x.scan;
+      if (!x.fini && !s) {
+        return `<div class="scan-box">Scan ClamAV obligatoire + empreinte SHA-256 dès la fin du téléchargement.</div>`;
+      }
+      if (!s || s.statut === "en_cours" || s.statut === "en_attente") {
+        return `<div class="scan-box scan-alerte"><strong>Analyse ClamAV en cours…</strong> Ouverture bloquée jusqu’à validation.</div>`;
+      }
+      let cls = "scan-alerte";
+      let titre = "Analyse requise";
+      if (s.statut === "sain") { cls = "scan-sain"; titre = "Sain — validé par ClamAV (" + escapeHtml(s.moteur) + ")"; }
+      else if (s.statut === "infecte") { cls = "scan-infecte"; titre = "MENACE DÉTECTÉE : " + escapeHtml((s.menaces || []).join(", ") || "malware"); }
+      else if (s.statut === "indisponible") { cls = "scan-infecte"; titre = "ClamAV absent — ouverture bloquée"; }
+      else if (s.statut === "erreur") { cls = "scan-alerte"; titre = "Erreur d’analyse ClamAV"; }
+      const alertes = (s.alertes_fichiers || []).length
+        ? `<div style="margin-top:.35rem"><strong>Attention :</strong> ${s.alertes_fichiers.map((a) => escapeHtml(a)).join(" · ")}</div>`
+        : "";
+      const fichiers = (s.fichiers || []).length
+        ? `<details style="margin-top:.4rem"><summary>Empreintes SHA-256 (${s.fichiers.length}) & VirusTotal</summary><ul class="sha-liste">${s.fichiers.map((f) =>
+            `<li><strong>${escapeHtml(f.nom)}</strong> (${tailleOctets(f.taille)})${f.risque ? " · <em>" + escapeHtml(f.risque) + "</em>" : ""}<br><span class="cle">${escapeHtml(f.sha256)}</span> · <a href="${escapeHtml(f.virustotal_url)}" target="_blank" rel="noopener noreferrer">Vérifier sur VirusTotal</a></li>`
+          ).join("")}</ul></details>`
+        : "";
+      return `<div class="scan-box ${cls}"><strong>${titre}</strong><div>${escapeHtml(s.message || "")}</div>${alertes}${fichiers}</div>`;
+    }
+
+    function afficherTelechargements(t) {
+      const av = t.antivirus;
+      if (av) {
+        const avEl = $("etat-antivirus");
+        avEl.className = "scan-box " + (av.disponible ? "scan-sain" : "scan-infecte");
+        avEl.innerHTML = av.disponible
+          ? `<strong>Antivirus ClamAV actif</strong> (${escapeHtml(av.moteur)}) — scan obligatoire avant ouverture + empreintes SHA-256.`
+          : `<strong>ClamAV non détecté</strong> — l’ouverture des fichiers téléchargés est bloquée tant que ClamAV n’est pas installé : <code>${escapeHtml(av.installation)}</code>`;
+      }
+      $("dossier-telechargements").textContent = t.dossier
+        ? "Dossier : " + t.dossier
+        : "";
+      const liste = t.torrents || [];
+      if (!liste.length) {
+        $("liste-torrents").innerHTML = `<div class="vide">Rien pour l’instant. Un téléchargement depuis le catalogue apparaît ici.</div>`;
+        return;
+      }
+      $("liste-torrents").innerHTML = liste.map((x) => {
+        const pct = x.total ? Math.min(100, Math.round((x.telecharge / x.total) * 100)) : 0;
+        const id = escapeHtml(x.id);
+        const sain = x.scan && x.scan.statut === "sain";
+        const infecte = x.scan && x.scan.statut === "infecte";
+        return `
+        <article class="fichier">
+          <div>
+            <h2>${escapeHtml(x.nom || "Sans nom")}</h2>
+            <div class="meta">${escapeHtml(libelleEtat(x))}${x.debit_entree_mibs ? " · ↓ " + debit(x.debit_entree_mibs) : ""}${x.debit_sortie_mibs ? " · ↑ " + debit(x.debit_sortie_mibs) : ""}</div>
+            <div class="barre" style="margin:.55rem 0"><span style="width:${pct}%"></span></div>
+            <div class="soustitre">${tailleOctets(x.telecharge)} / ${tailleOctets(x.total)} · envoyé ${tailleOctets(x.envoye)}</div>
+            <div class="chemin">${escapeHtml(x.dossier || "")}</div>
+            ${renduScan(x)}
+          </div>
+          <div class="actions">
+            ${x.pause
+              ? `<button class="btn miel" data-act="reprendre" data-id="${id}" ${infecte ? "disabled" : ""}>Reprendre</button>`
+              : `<button class="btn" data-act="pause" data-id="${id}">Pause</button>`}
+            ${x.fini ? `<button class="btn" data-act="scanner" data-id="${id}">Scanner (ClamAV)</button>` : ""}
+            <button class="btn" data-act="ouvrir-dossier" data-id="${id}" ${sain ? "" : "disabled"} title="${sain ? "" : "Scan ClamAV obligatoire requis"}">Ouvrir le dossier</button>
+            <button class="btn" data-act="arreter" data-id="${id}">Arrêter le partage</button>
+            <button class="btn" data-act="supprimer" data-id="${id}">Supprimer les fichiers</button>
+          </div>
+        </article>`;
+      }).join("");
+      $("liste-torrents").querySelectorAll("[data-act]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          if (b.dataset.act === "supprimer" && !confirm("Supprimer les fichiers téléchargés sur le disque ?")) return;
+          if (b.dataset.act === "arreter" && !confirm("Arrêter le partage ? Les fichiers restent sur le disque.")) return;
+          await actionTorrent(b.dataset.id, b.dataset.act);
+        });
+      });
+    }
+
+    async function chargerTelechargements() {
+      const t = await fetch("/api/torrents").then((r) => r.json());
+      afficherTelechargements(t);
+      rafraichirSeed(t);
+    }
+
+    async function rafraichirSeed(deja) {
+      try {
+        const t = deja || await fetch("/api/torrents").then((r) => r.json());
+        const n = (t.torrents || []).length;
+        const actifs = (t.torrents || []).filter((x) => !x.pause).length;
+        const envoye = (t.torrents || []).reduce((s, x) => s + (x.envoye || 0), 0);
+        const el = $("bandeau-seed");
+        if (!el) return;
+        if (!t.seed) {
+          el.textContent = "Le partage reprendra au prochain lancement d’Essaim.";
+          return;
+        }
+        if (n === 0) {
+          el.textContent = "Tant qu’Essaim est ouvert, le partage continue. Rien en cours — ouvrir les fichiers.";
+        } else {
+          el.textContent = actifs + "/" + n + " en partage · envoyé " + tailleOctets(envoye) + " · voir les fichiers";
+        }
+        if (!$("page-telechargements").hidden && !deja) {
+          afficherTelechargements(t);
+        }
+      } catch {
+        /* hors ligne */
+      }
+    }
+
+    document.querySelectorAll("#onboarding [data-profil]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        $("onboarding").hidden = true;
+        try {
+          const r = await fetch("/api/contribution/reglages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ profil: b.dataset.profil })
+          });
+          if (!r.ok) $("onboarding").hidden = false;
+        } catch {
+          $("onboarding").hidden = false;
+        }
+      });
+    });
+
+    fetch("/api/etat").then((r) => r.json()).then((e) => {
+      if (e.onboarding) $("onboarding").hidden = false;
+    });
+
+    $("bandeau-seed").addEventListener("click", () => montrer("telechargements"));
+    $("ouvrir-dossier-racine").addEventListener("click", async () => {
+      await fetch("/api/torrents/ouvrir-dossier", { method: "POST" });
+    });
+
+    chargerFiltres();
+    chercher();
+    rafraichirSeed();
+    setInterval(rafraichirSeed, 8000);
+  </script>
+</body>
+</html>
