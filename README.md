@@ -52,8 +52,4 @@ Un second ordinateur importe le fichier `.essaim.jsonl` d’un premier, puis con
 - Téléchargement et seed BitTorrent intégrés : tant qu’Essaim tourne, le partage continue
 - Les nœuds se trouvent sur le DHT BitTorrent et se recopient les catalogues (même sans ouvrir de port)
 
-## Ce qui vient ensuite
 
-Client Tauri Windows/Linux, mode gardien, Tor/I2P, signatures à plusieurs, Android.
-
-Les catalogues pilotes illustrent des contenus **libres** (Creative Commons, logiciel libre, domaine public). Essaim est une infrastructure de découverte : chaque communauté reste responsable de ce qu’elle signe.
