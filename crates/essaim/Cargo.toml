@@ -24,6 +24,18 @@ assets = [
     ["../../packaging/essaim.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
 ]
 
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/essaim", dest = "/usr/bin/essaim", mode = "755" },
+    { source = "packaging/essaim.desktop", dest = "/usr/share/applications/essaim.desktop", mode = "644" },
+    { source = "packaging/essaim.svg", dest = "/usr/share/icons/hicolor/scalable/apps/essaim.svg", mode = "644" },
+    { source = "packaging/essaim.png", dest = "/usr/share/icons/hicolor/512x512/apps/essaim.png", mode = "644" },
+    { source = "packaging/essaim.service", dest = "/usr/lib/systemd/system/essaim.service", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+clamav = "*"
+
 [dependencies]
 essaim-core.workspace = true
 anyhow.workspace = true
