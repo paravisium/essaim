@@ -39,6 +39,7 @@ clamav = "*"
 [dependencies]
 essaim-core.workspace = true
 anyhow.workspace = true
+base64.workspace = true
 axum = { version = "0.8", features = ["json", "macros"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 clap = { version = "4", features = ["derive"] }
@@ -46,6 +47,7 @@ directories = "6"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hex.workspace = true
 librqbit = { version = "8.1.1", default-features = false, features = ["rust-tls"] }
+librqbit-core = { version = "5", default-features = false }
 open = "5"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "socks"] }
 rusqlite = { version = "0.32", features = ["bundled"] }

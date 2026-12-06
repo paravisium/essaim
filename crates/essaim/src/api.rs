@@ -7,7 +7,7 @@ use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use essaim_core::{parser_magnet, Publication};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex, Notify, RwLock};
 
 use crate::securite::{self, MAX_CATALOGUE_OCTETS};
@@ -17,11 +17,20 @@ use crate::torrent::Moteur;
 pub type Shared = Arc<Mutex<Store>>;
 pub type SharedTorrents = Arc<RwLock<Option<Arc<Moteur>>>>;
 
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct InfoServeur {
+    pub mode_serveur: bool,
+    pub i2p_obligatoire: bool,
+    pub i2p_proxy: Option<String>,
+    pub interface_lan: bool,
+}
+
 #[derive(Clone)]
 pub struct Etat {
     pub store: Shared,
     pub torrents: SharedTorrents,
     pub arret: Option<Arc<Notify>>,
+    pub serveur: InfoServeur,
 }
 
 const INDEX_HTML: &str = include_str!("../web/index.html");
@@ -30,17 +39,18 @@ const FAQ_HTML: &str = include_str!("../web/faq.html");
 const LOGO_PNG: &[u8] = include_bytes!("../web/logo.png");
 
 pub fn router(store: Shared) -> Router {
-    router_avec_arret(store, Arc::new(RwLock::new(None)), None)
+    router_avec_arret(store, Arc::new(RwLock::new(None)), None, InfoServeur::default())
 }
 
 pub fn router_avec(store: Shared, torrents: SharedTorrents) -> Router {
-    router_avec_arret(store, torrents, None)
+    router_avec_arret(store, torrents, None, InfoServeur::default())
 }
 
 pub fn router_avec_arret(
     store: Shared,
     torrents: SharedTorrents,
     arret: Option<Arc<Notify>>,
+    serveur: InfoServeur,
 ) -> Router {
     Router::new()
         .route("/", get(landing))
@@ -52,6 +62,7 @@ pub fn router_avec_arret(
         .route("/api/categories", get(categories))
         .route("/api/publication/{id}", get(publication))
         .route("/api/publier", post(publier))
+        .route("/api/publier-torrent", post(publier_torrent))
         .route("/api/canaux", get(canaux))
         .route("/api/canaux/{id}/confiance", post(confiance))
         .route("/api/canaux/{id}/blocage", post(blocage))
@@ -81,6 +92,7 @@ pub fn router_avec_arret(
             store,
             torrents,
             arret,
+            serveur,
         })
         .layer(middleware::from_fn(securite::garde_locale))
         .layer(DefaultBodyLimit::max(MAX_CATALOGUE_OCTETS + 64 * 1024))
@@ -128,6 +140,8 @@ async fn etat(State(etat): State<Etat>) -> Result<Json<serde_json::Value>, ApiEr
         "pairs": store.pairs()?,
         "onboarding": onboarding,
         "partage_actif": store.partage_actif_maintenant()?,
+        "serveur": etat.serveur,
+        "antivirus": crate::antivirus::etat_antivirus(),
     })))
 }
 
@@ -216,6 +230,118 @@ async fn publier(
     };
     let id = store.publier(&canal, pub_)?;
     Ok(Json(serde_json::json!({ "id": id, "canal": canal })))
+}
+
+#[derive(Deserialize)]
+struct PublierTorrentBody {
+    torrent_b64: String,
+    title: Option<String>,
+    description: Option<String>,
+    categories: Option<Vec<String>>,
+    quality: Option<String>,
+    #[serde(default = "defaut_vrai")]
+    lancer_seed: bool,
+}
+
+fn defaut_vrai() -> bool {
+    true
+}
+
+async fn publier_torrent(
+    State(etat): State<Etat>,
+    Json(body): Json<PublierTorrentBody>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let raw = base64::Engine::decode(
+        &base64::engine::general_purpose::STANDARD,
+        body.torrent_b64.trim(),
+    )
+    .map_err(|_| ApiError(StatusCode::BAD_REQUEST, "fichier .torrent invalide".into()))?;
+    let meta: librqbit_core::torrent_metainfo::TorrentMetaV1Owned =
+        librqbit_core::torrent_metainfo::torrent_from_bytes(&raw)
+            .map_err(|_| ApiError(StatusCode::BAD_REQUEST, "métadonnées .torrent illisibles".into()))?;
+
+    let infohash = meta.info_hash.as_string();
+    let nom_torrent = meta
+        .info
+        .name
+        .as_ref()
+        .map(|n| String::from_utf8_lossy(n.as_ref()).into_owned())
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| infohash.clone());
+    let title = body
+        .title
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| nom_torrent.clone());
+    let (size, files) = meta
+        .info
+        .iter_file_lengths()
+        .map(|it| {
+            let mut total = 0u64;
+            let mut count = 0u32;
+            for l in it {
+                total = total.saturating_add(l);
+                count = count.saturating_add(1);
+            }
+            (Some(total), Some(count))
+        })
+        .unwrap_or((None, Some(1)));
+
+    let dn_clean: String = nom_torrent
+        .chars()
+        .filter(|c| !matches!(c, '<' | '>' | '"' | '\'' | '`' | '\n' | '\r' | '\\' | '\0'))
+        .collect();
+    let magnet = format!(
+        "magnet:?xt=urn:btih:{infohash}&dn={}",
+        dn_clean.replace(' ', "+")
+    );
+
+    let (id, canal) = {
+        let mut store = etat.store.lock().await;
+        let canal = match store.canaux()?.into_iter().find(|c| c.owned) {
+            Some(c) => c.id,
+            None => store
+                .creer_canal("mon-canal", "Publications personnelles")?
+                .hex()
+                .to_string(),
+        };
+        let pub_ = Publication {
+            title: title.clone(),
+            title_original: None,
+            description: body.description.unwrap_or_default(),
+            magnet: magnet.clone(),
+            infohash_v1: Some(infohash.clone()),
+            infohash_v2: None,
+            size,
+            files,
+            categories: crate::store::etiquettes_libres(body.categories.unwrap_or_default()),
+            language: "fr".into(),
+            variant: None,
+            audio: vec![],
+            subtitles: vec![],
+            quality: body.quality,
+        };
+        let id = store.publier(&canal, pub_)?;
+        (id, canal)
+    };
+
+    let mut seed = false;
+    if body.lancer_seed {
+        if let Some(moteur) = etat.torrents.read().await.clone() {
+            if moteur.ajouter(&id, &magnet).await.is_ok() {
+                seed = true;
+            }
+        }
+    }
+
+    Ok(Json(serde_json::json!({
+        "id": id,
+        "canal": canal,
+        "title": title,
+        "infohash": infohash,
+        "magnet": magnet,
+        "seed": seed,
+    })))
 }
 
 async fn categories(State(etat): State<Etat>) -> Result<Json<serde_json::Value>, ApiError> {

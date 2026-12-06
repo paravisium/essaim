@@ -31,10 +31,16 @@ enum Commande {
         #[arg(long)]
         exposer_reseau: bool,
     },
-    /// Démarre un nœud serveur / relais sans navigateur (VPS, NAS, Docker)
+    /// Démarre un nœud serveur (Proxmox/VPS/NAS) avec interface web LAN et I2P obligatoire
     Serveur {
         #[arg(long, default_value = "0.0.0.0:4747")]
         adresse: String,
+        /// Proxy SOCKS5 I2P obligatoire (ex. socks5h://127.0.0.1:4447)
+        #[arg(long, default_value = "socks5h://127.0.0.1:4447")]
+        i2p_proxy: String,
+        /// Désactiver l’exigence I2P (tests uniquement)
+        #[arg(long)]
+        sans_i2p: bool,
     },
     /// Recherche dans le catalogue local
     Chercher {
@@ -101,8 +107,39 @@ async fn main() -> anyhow::Result<()> {
         Commande::Servir {
             adresse,
             exposer_reseau,
-        } => servir(&adresse, exposer_reseau, true).await,
-        Commande::Serveur { adresse } => servir(&adresse, true, false).await,
+        } => {
+            servir(
+                &adresse,
+                exposer_reseau,
+                true,
+                api::InfoServeur::default(),
+            )
+            .await
+        }
+        Commande::Serveur {
+            adresse,
+            i2p_proxy,
+            sans_i2p,
+        } => {
+            let i2p_url = std::env::var("ESSAIM_I2P_PROXY").unwrap_or(i2p_proxy);
+            if !sans_i2p {
+                essaim::securite::verifier_i2p_disponible(&i2p_url).await?;
+                essaim::peering::definir_proxy(Some(&i2p_url))?;
+            }
+            essaim::securite::autoriser_interface_lan(true);
+            servir(
+                &adresse,
+                true,
+                false,
+                api::InfoServeur {
+                    mode_serveur: true,
+                    i2p_obligatoire: !sans_i2p,
+                    i2p_proxy: if sans_i2p { None } else { Some(i2p_url) },
+                    interface_lan: true,
+                },
+            )
+            .await
+        }
         Commande::Chercher { requete } => chercher(&requete),
         Commande::Publier {
             titre,
@@ -125,6 +162,7 @@ async fn servir(
     adresse: &str,
     exposer_reseau: bool,
     ouvrir_navigateur: bool,
+    info_serveur: api::InfoServeur,
 ) -> anyhow::Result<()> {
     let addr: SocketAddr = adresse.parse().context("adresse d’écoute invalide")?;
     if !addr.ip().is_loopback() && !exposer_reseau {
@@ -167,11 +205,14 @@ async fn servir(
         let store_bt = store.clone();
         let torrents_bt = torrents.clone();
         let port = addr.port();
+        let gossip_clearnet = !info_serveur.i2p_obligatoire;
         tokio::spawn(async move {
             match essaim::torrent::Moteur::demarrer(store_bt.clone()).await {
                 Ok(moteur) => {
-                    if let Some(dht) = moteur.dht() {
-                        essaim::gossip::demarrer(store_bt, dht, port);
+                    if gossip_clearnet {
+                        if let Some(dht) = moteur.dht() {
+                            essaim::gossip::demarrer(store_bt, dht, port);
+                        }
                     }
                     *torrents_bt.write().await = Some(moteur);
                 }
@@ -182,9 +223,17 @@ async fn servir(
         });
     }
     let arret = std::sync::Arc::new(tokio::sync::Notify::new());
-    let app = api::router_avec_arret(store, torrents, Some(arret.clone()));
+    let app = api::router_avec_arret(store, torrents, Some(arret.clone()), info_serveur.clone());
     println!("Essaim tourne. Tant qu’il est lancé, le partage continue.");
-    println!("Les autres Essaim se trouvent tout seuls (DHT).");
+    if info_serveur.i2p_obligatoire {
+        println!(
+            "Mode serveur I2P obligatoire actif ({}).",
+            info_serveur.i2p_proxy.as_deref().unwrap_or("i2p")
+        );
+        println!("Interface web accessible depuis le LAN sur http://<IP_DU_SERVEUR>:{}/catalogue", addr.port());
+    } else {
+        println!("Les autres Essaim se trouvent tout seuls (DHT).");
+    }
     println!("Présentation  {url_ui}");
     println!("Catalogue     {url_ui}/catalogue");
     if !addr.ip().is_loopback() {

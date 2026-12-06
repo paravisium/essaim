@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -20,6 +21,60 @@ pub const MAX_CANAUX_DISTANTS: i64 = 128;
 const FENETRE_RATE_LIMIT: Duration = Duration::from_secs(60);
 const MAX_OFFRES_PAR_MINUTE: usize = 10;
 const MAX_IPS_SUIVIES: usize = 1024;
+
+static INTERFACE_LAN: AtomicBool = AtomicBool::new(false);
+
+pub fn autoriser_interface_lan(oui: bool) {
+    INTERFACE_LAN.store(oui, Ordering::Relaxed);
+}
+
+pub fn interface_lan_active() -> bool {
+    INTERFACE_LAN.load(Ordering::Relaxed)
+}
+
+pub fn ip_privee_lan(ip: IpAddr) -> bool {
+    if ip.is_loopback() {
+        return true;
+    }
+    match ip {
+        IpAddr::V4(v4) => v4.is_private(),
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return v4.is_loopback() || v4.is_private();
+            }
+            (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80
+        }
+    }
+}
+
+/// Vérifie qu'un proxy I2P (ex. `socks5h://127.0.0.1:4447`) écoute réellement.
+pub async fn verifier_i2p_disponible(proxy_url: &str) -> anyhow::Result<()> {
+    let url = Url::parse(proxy_url)
+        .map_err(|_| anyhow::anyhow!("adresse proxy I2P invalide : {proxy_url}"))?;
+    let host = url
+        .host_str()
+        .ok_or_else(|| anyhow::anyhow!("proxy I2P sans hôte"))?;
+    let port = url
+        .port()
+        .ok_or_else(|| anyhow::anyhow!("proxy I2P sans port (attendu ex. 4447)"))?;
+    let cible = format!("{host}:{port}");
+    tokio::time::timeout(
+        Duration::from_secs(3),
+        tokio::net::TcpStream::connect(&cible),
+    )
+    .await
+    .map_err(|_| {
+        anyhow::anyhow!(
+            "I2P obligatoire injoignable sur {cible} (timeout). Installez/lancez i2pd : sudo apt install i2pd && sudo systemctl enable --now i2pd"
+        )
+    })?
+    .map_err(|e| {
+        anyhow::anyhow!(
+            "I2P obligatoire injoignable sur {cible} ({e}). Installez/lancez i2pd : sudo apt install i2pd && sudo systemctl enable --now i2pd"
+        )
+    })?;
+    Ok(())
+}
 
 pub fn catalogue_trop_gros(texte: &str) -> bool {
     texte.len() > MAX_CATALOGUE_OCTETS
@@ -178,6 +233,19 @@ fn est_hote_loopback(host: &str) -> bool {
     )
 }
 
+fn est_hote_autorise_ui(host: &str) -> bool {
+    if est_hote_loopback(host) {
+        return true;
+    }
+    if interface_lan_active() {
+        let propre = host.trim_matches(['[', ']']);
+        if let Ok(ip) = propre.parse::<IpAddr>() {
+            return ip_privee_lan(ip);
+        }
+    }
+    false
+}
+
 pub fn origine_locale(headers: &axum::http::HeaderMap) -> bool {
     let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) else {
         return true;
@@ -188,7 +256,7 @@ pub fn origine_locale(headers: &axum::http::HeaderMap) -> bool {
     if url.scheme() != "http" && url.scheme() != "https" {
         return false;
     }
-    url.host_str().map(est_hote_loopback).unwrap_or(false)
+    url.host_str().map(est_hote_autorise_ui).unwrap_or(false)
 }
 
 pub fn hote_local_valide(headers: &axum::http::HeaderMap) -> bool {
@@ -198,7 +266,7 @@ pub fn hote_local_valide(headers: &axum::http::HeaderMap) -> bool {
     let Ok(url) = Url::parse(&format!("http://{host}")) else {
         return false;
     };
-    url.host_str().map(est_hote_loopback).unwrap_or(false)
+    url.host_str().map(est_hote_autorise_ui).unwrap_or(false)
 }
 
 fn autoriser_offre_ip(ip: IpAddr) -> bool {
@@ -231,27 +299,29 @@ fn autoriser_offre_ip(ip: IpAddr) -> bool {
 
 pub async fn garde_locale(req: Request, next: Next) -> Response {
     let remote = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0);
-    // Fail-closed : si ConnectInfo est absent, considérer comme non-loopback.
-    let loopback = remote.map(|s| s.ip().is_loopback()).unwrap_or(false);
+    // Fail-closed : si ConnectInfo est absent, considérer comme non autorisé pour l'UI.
+    let autorise_ui = remote
+        .map(|s| s.ip().is_loopback() || (interface_lan_active() && ip_privee_lan(s.ip())))
+        .unwrap_or(false);
     let path = req.uri().path().to_string();
     let method = req.method().clone();
     let peering_public = chemin_peering_public(&method, &path);
 
-    if !loopback && !peering_public {
+    if !autorise_ui && !peering_public {
         return (
             StatusCode::FORBIDDEN,
-            axum::Json(serde_json::json!({ "erreur": "réservé au poste local" })),
+            axum::Json(serde_json::json!({ "erreur": "réservé au poste local ou au LAN" })),
         )
             .into_response();
     }
-    if loopback && !peering_public && !hote_local_valide(req.headers()) {
+    if autorise_ui && !peering_public && !hote_local_valide(req.headers()) {
         return (
             StatusCode::FORBIDDEN,
             axum::Json(serde_json::json!({ "erreur": "hôte refusé" })),
         )
             .into_response();
     }
-    if !method.is_safe() && loopback && !origine_locale(req.headers()) {
+    if !method.is_safe() && autorise_ui && !origine_locale(req.headers()) {
         return (
             StatusCode::FORBIDDEN,
             axum::Json(serde_json::json!({ "erreur": "origine refusée" })),

@@ -842,6 +842,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "base64",
  "chrono",
  "clap",
  "directories",
@@ -849,6 +850,7 @@ dependencies = [
  "futures-util",
  "hex",
  "librqbit",
+ "librqbit-core",
  "open",
  "reqwest",
  "rusqlite",

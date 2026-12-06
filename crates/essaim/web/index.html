@@ -255,6 +255,7 @@
     </nav>
   </header>
   <button type="button" class="bandeau-seed" id="bandeau-seed">Tant qu’Essaim est ouvert, le partage continue.</button>
+  <div id="bandeau-serveur" class="scan-box scan-sain" hidden style="margin:0.6rem 6vw 0"></div>
   <main>
     <section id="page-catalogue">
       <form class="recherche" id="form-recherche">
@@ -276,8 +277,24 @@
     </section>
     <section id="page-publier" hidden>
       <h1>Publier une fiche</h1>
-      <p class="soustitre">Le fichier part avec BitTorrent. Ici on ne signe que la fiche (titre, magnet, etc.).</p>
+      <p class="soustitre">Téléverse un fichier <code>.torrent</code> ou colle un lien magnet. Ici on signe la fiche (titre, magnet, taille) avec ta clé.</p>
+      <form class="carte" id="form-publier-torrent" style="margin-bottom:1.2rem">
+        <strong>Importer / uploader un fichier <code>.torrent</code></strong>
+        <input type="file" id="fichier-torrent" accept=".torrent,application/x-bittorrent" required>
+        <label>Titre (optionnel — repris du .torrent si vide)</label>
+        <input name="title" placeholder="Laisser vide pour utiliser le nom du .torrent">
+        <label>Description</label>
+        <textarea name="description" placeholder="Quelques lignes…"></textarea>
+        <label>Catégories</label>
+        <input name="categories" placeholder="séparées par des virgules">
+        <label>Qualité</label>
+        <input name="quality" placeholder="optionnel">
+        <label><input type="checkbox" name="lancer_seed" checked> Lancer le téléchargement / partage (seed) tout de suite</label>
+        <button class="btn miel" type="submit">Uploader &amp; publier le .torrent</button>
+        <p id="pub-torrent-msg"></p>
+      </form>
       <form class="carte" id="form-publier">
+        <strong>…ou publier avec un lien magnet</strong>
         <label>Titre</label>
         <input name="title" required placeholder="Nom du contenu">
         <label>Magnet</label>
@@ -533,6 +550,42 @@
         });
       });
     }
+
+    $("form-publier-torrent").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const fichier = $("fichier-torrent").files[0];
+      if (!fichier) return;
+      const buf = await fichier.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const corps = {
+        torrent_b64: btoa(bin),
+        title: f.title.value || null,
+        description: f.description.value,
+        categories: f.categories.value.split(/[,;/]/).map((s) => s.trim()).filter(Boolean),
+        quality: f.quality.value || null,
+        lancer_seed: f.lancer_seed.checked
+      };
+      $("pub-torrent-msg").className = "meta";
+      $("pub-torrent-msg").textContent = "Signature et ajout en cours…";
+      const r = await fetch("/api/publier-torrent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corps)
+      });
+      const j = await r.json().catch(() => ({}));
+      $("pub-torrent-msg").className = r.ok ? "ok" : "err";
+      $("pub-torrent-msg").textContent = r.ok
+        ? `Publié : ${j.title} (${j.seed ? "seed actif" : "fiche ajoutée"})`
+        : (j.erreur || "Upload .torrent impossible");
+      if (r.ok) {
+        f.reset();
+        chargerFiltres();
+        rafraichirSeed();
+      }
+    });
 
     $("form-publier").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -856,6 +909,15 @@
 
     fetch("/api/etat").then((r) => r.json()).then((e) => {
       if (e.onboarding) $("onboarding").hidden = false;
+      if (e.serveur && e.serveur.mode_serveur) {
+        const el = $("bandeau-serveur");
+        el.hidden = false;
+        const i2p = e.serveur.i2p_obligatoire
+          ? `I2P obligatoire actif (${escapeHtml(e.serveur.i2p_proxy || "socks5h://127.0.0.1:4447")})`
+          : "I2P désactivé";
+        const av = e.antivirus && e.antivirus.disponible ? `ClamAV (${escapeHtml(e.antivirus.moteur)})` : "ClamAV absent";
+        el.innerHTML = `<strong>Mode Serveur (LAN)</strong> · ${i2p} · ${av} · ${e.canaux} canal(aux)`;
+      }
     });
 
     $("bandeau-seed").addEventListener("click", () => montrer("telechargements"));
